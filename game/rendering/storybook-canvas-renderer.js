@@ -44,6 +44,9 @@ export class AutumnStorybookCanvasRenderer {
       mode,
       timeSeconds,
       cameraScrollX,
+      cameraFocusX,
+      cameraFocusY,
+      cameraZoom,
       cameraShakeOffset,
       stageWorld,
       turkeyHero,
@@ -66,15 +69,35 @@ export class AutumnStorybookCanvasRenderer {
       return;
     }
 
-    this.renderStageFloorAndArchitecture(ctx, stageWorld, cameraScrollX, timeSeconds);
+    const zoom = cameraZoom || STORYBOOK_CANVAS_DIMENSIONS.defaultCameraZoom || 1.72;
+    const anchorX = STORYBOOK_CANVAS_DIMENSIONS.anchorScreenX || 640;
+    const anchorY = STORYBOOK_CANVAS_DIMENSIONS.anchorScreenY || 398;
+    const focusX =
+      cameraFocusX !== undefined && cameraFocusX !== null
+        ? cameraFocusX
+        : (cameraScrollX || 0) + anchorX / zoom;
+    const focusY =
+      cameraFocusY !== undefined && cameraFocusY !== null
+        ? cameraFocusY
+        : 432;
+
+    const viewLeftX = focusX - anchorX / zoom;
+    const viewRightX = focusX + (this.width - anchorX) / zoom;
+
+    // Base dark oak backdrop before zoomed world layer
+    ctx.fillStyle = '#1b0c04';
+    ctx.fillRect(-20, -20, this.width + 40, this.height + 40);
 
     ctx.save();
-    ctx.translate(-cameraScrollX, 0);
+    ctx.translate(anchorX, anchorY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-focusX, -focusY);
 
-    this.renderSurfaceSpillZones(ctx, stageWorld.surfaceZones, cameraScrollX, timeSeconds);
+    this.renderStageFloorAndArchitecture(ctx, stageWorld, viewLeftX, viewRightX, timeSeconds);
+    this.renderSurfaceSpillZones(ctx, stageWorld.surfaceZones, viewLeftX, viewRightX, timeSeconds);
     this.renderTurkeyFootprintBreadcrumbTrail(ctx, turkeyHero.footprintTrail);
     renderFarmerVisionConeBeam(ctx, farmerPursuer, timeSeconds);
-    this.renderSnapFootTraps(ctx, stageWorld.snapTraps, cameraScrollX);
+    this.renderSnapFootTraps(ctx, stageWorld.snapTraps, viewLeftX, viewRightX);
     renderRoastingOvenFloorTelegraphs(ctx, stageWorld.roastingOvens, timeSeconds);
 
     // Build depth-sorted (Y-sorted) 2.5D draw list so characters & props overlap naturally
@@ -82,7 +105,7 @@ export class AutumnStorybookCanvasRenderer {
 
     for (let i = 0; i < stageWorld.roastingOvens.length; i++) {
       const oven = stageWorld.roastingOvens[i];
-      if (oven.x < cameraScrollX - 300 || oven.x > cameraScrollX + this.width + 300) continue;
+      if (oven.x < viewLeftX - 260 || oven.x > viewRightX + 260) continue;
       drawables.push({
         sortY: oven.y,
         render: () => renderBlazingCastIronRoastingOven(ctx, oven, timeSeconds),
@@ -92,7 +115,7 @@ export class AutumnStorybookCanvasRenderer {
     for (let i = 0; i < stageWorld.obstacles.length; i++) {
       const obs = stageWorld.obstacles[i];
       if (obs.hiddenUnderOvenArt) continue;
-      if (obs.x + obs.w < cameraScrollX - 150 || obs.x > cameraScrollX + this.width + 150) continue;
+      if (obs.x + obs.w < viewLeftX - 140 || obs.x > viewRightX + 140) continue;
       drawables.push({
         sortY: obs.y + obs.h,
         render: () => renderSolidObstacleOrCorneringGate(ctx, obs, this.drawStorybookPumpkin),
@@ -101,7 +124,7 @@ export class AutumnStorybookCanvasRenderer {
 
     for (let i = 0; i < stageWorld.cleaverBlocks.length; i++) {
       const block = stageWorld.cleaverBlocks[i];
-      if (block.x < cameraScrollX - 150 || block.x > cameraScrollX + this.width + 150) continue;
+      if (block.x < viewLeftX - 140 || block.x > viewRightX + 140) continue;
       drawables.push({
         sortY: block.y + 18,
         render: () => renderButcherCleaverChopStation(ctx, block, timeSeconds),
@@ -110,7 +133,7 @@ export class AutumnStorybookCanvasRenderer {
 
     for (let i = 0; i < stageWorld.coverSpots.length; i++) {
       const spot = stageWorld.coverSpots[i];
-      if (spot.x < cameraScrollX - 130 || spot.x > cameraScrollX + this.width + 130) continue;
+      if (spot.x < viewLeftX - 130 || spot.x > viewRightX + 130) continue;
       const heroInside = turkeyHero.isHiddenInCover && turkeyHero.activeCoverSpot === spot;
       drawables.push({
         sortY: spot.y + 20,
@@ -120,7 +143,7 @@ export class AutumnStorybookCanvasRenderer {
 
     for (let i = 0; i < stageWorld.pickups.length; i++) {
       const item = stageWorld.pickups[i];
-      if (item.x < cameraScrollX - 80 || item.x > cameraScrollX + this.width + 80) continue;
+      if (item.x < viewLeftX - 80 || item.x > viewRightX + 80) continue;
       drawables.push({
         sortY: item.y,
         render: () => renderHarvestPickupItem(ctx, item, pickupsManager.bobPhase + i * 0.7),
@@ -129,7 +152,7 @@ export class AutumnStorybookCanvasRenderer {
 
     for (let i = 0; i < stageWorld.noiseDecoys.length; i++) {
       const decoy = stageWorld.noiseDecoys[i];
-      if (decoy.x < cameraScrollX - 90 || decoy.x > cameraScrollX + this.width + 90) continue;
+      if (decoy.x < viewLeftX - 90 || decoy.x > viewRightX + 90) continue;
       drawables.push({
         sortY: decoy.y + 12,
         render: () => this.renderEnvironmentNoiseBellProp(ctx, decoy, timeSeconds),
@@ -189,10 +212,18 @@ export class AutumnStorybookCanvasRenderer {
       vfxSystem.renderWorldSpaceParticlesAndPopups(ctx);
     }
 
-    // De-conflicted Comic Speech Bubbles for Farmer Barnaby, Turkey Hero, and Biscuit!
+    // De-conflicted Comic Speech Bubbles kept cleanly inside the 4-edge HUD safe window!
+    const safeLeftWorld = focusX + ((STORYBOOK_CANVAS_DIMENSIONS.hudSafeLeftPx || 222) - anchorX) / zoom;
+    const safeRightWorld = focusX + ((STORYBOOK_CANVAS_DIMENSIONS.hudSafeRightPx || 1058) - anchorX) / zoom;
+    const safeTopWorld = focusY + ((STORYBOOK_CANVAS_DIMENSIONS.hudSafeTopPx || 72) + 18 - anchorY) / zoom;
+    const safeBotWorld = focusY + ((STORYBOOK_CANVAS_DIMENSIONS.hudSafeBottomPx || 724) - 18 - anchorY) / zoom;
+
     this.renderDeconflictedStageSpeechBubbles(
       ctx,
-      cameraScrollX,
+      safeLeftWorld,
+      safeRightWorld,
+      safeTopWorld,
+      safeBotWorld,
       farmerPursuer,
       turkeyHero,
       farmHound,
@@ -226,9 +257,9 @@ export class AutumnStorybookCanvasRenderer {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Warm golden harvest sun & volumetric crepuscular rays
-    const sunX = 835;
-    const sunY = 265;
+    // Warm golden harvest sun & volumetric crepuscular rays centered in showcase window
+    const sunX = 668;
+    const sunY = 252;
     const sunGrad = ctx.createRadialGradient(sunX, sunY, 18, sunX, sunY, 440);
     sunGrad.addColorStop(0, 'rgba(254, 249, 195, 0.92)');
     sunGrad.addColorStop(0.35, 'rgba(251, 191, 36, 0.44)');
@@ -266,12 +297,12 @@ export class AutumnStorybookCanvasRenderer {
     ctx.closePath();
     ctx.fill();
 
-    this.drawPosterAutumnMapleTree(ctx, 555, 438, 0.92, timeSeconds);
-    this.drawPosterAutumnMapleTree(ctx, 1225, 428, 1.08, timeSeconds + 1.4);
+    this.drawPosterAutumnMapleTree(ctx, 472, 438, 0.88, timeSeconds);
+    this.drawPosterAutumnMapleTree(ctx, 892, 432, 0.96, timeSeconds + 1.4);
 
     // 3. Detailed Timber-Framed Red Harvest Barn with Cupola & Hayloft
     ctx.save();
-    ctx.translate(1002, 250);
+    ctx.translate(724, 248);
     // Barn shadow
     ctx.fillStyle = 'rgba(20, 8, 3, 0.35)';
     ctx.beginPath();
@@ -364,7 +395,7 @@ export class AutumnStorybookCanvasRenderer {
     ctx.save();
     ctx.strokeStyle = '#241006';
     ctx.lineWidth = 2;
-    for (let fx = 500; fx <= 875; fx += 76) {
+    for (let fx = 420; fx <= 875; fx += 76) {
       ctx.fillStyle = '#78350f';
       ctx.fillRect(fx, 422, 82, 7);
       ctx.strokeRect(fx, 422, 82, 7);
@@ -386,16 +417,15 @@ export class AutumnStorybookCanvasRenderer {
 
     // Warm flagstone stepping stones across the chase lane
     const stones = [
-      [585, 622, 46, 17],
-      [675, 606, 52, 19],
-      [775, 594, 48, 18],
-      [865, 616, 54, 20],
-      [968, 592, 50, 18],
-      [1082, 618, 58, 21],
+      [485, 628, 44, 16],
+      [565, 608, 50, 18],
+      [648, 594, 48, 18],
+      [732, 616, 52, 19],
+      [818, 596, 48, 17],
     ];
     for (let s = 0; s < stones.length; s++) {
       const st = stones[s];
-      ctx.fillStyle = 'rgba(180, 130, 92, 0.24)';
+      ctx.fillStyle = 'rgba(180, 130, 92, 0.28)';
       ctx.strokeStyle = 'rgba(30, 13, 5, 0.45)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -405,30 +435,35 @@ export class AutumnStorybookCanvasRenderer {
     }
 
     // 5. Poster Cast-Iron 425°F Roasting Oven with Open Door, Sliding Rack & Roaring Fire!
-    this.renderPosterRoastingStove(ctx, 1126, 525, timeSeconds);
+    ctx.save();
+    ctx.translate(822, 535);
+    ctx.scale(0.84, 0.84);
+    ctx.translate(-822, -535);
+    this.renderPosterRoastingStove(ctx, 822, 535, timeSeconds);
+    ctx.restore();
 
     // 6. Flying Spinning Carving Knife slicing through the air with bright white crescent slash!
     ctx.save();
-    ctx.translate(742, 358 + Math.sin(timeSeconds * 8) * 5);
+    ctx.translate(612, 352 + Math.sin(timeSeconds * 8) * 5);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
     ctx.lineWidth = 5.5;
     ctx.beginPath();
-    ctx.arc(0, 0, 31, -Math.PI * 0.85, Math.PI * 0.25);
+    ctx.arc(0, 0, 30, -Math.PI * 0.85, Math.PI * 0.25);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(186, 230, 253, 0.68)';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(0, 0, 37, -Math.PI * 0.65, Math.PI * 0.15);
+    ctx.arc(0, 0, 36, -Math.PI * 0.65, Math.PI * 0.15);
     ctx.stroke();
     ctx.rotate(-2.75 + Math.sin(timeSeconds * 6) * 0.25);
-    drawMirrorSteelCarvingKnife(ctx, 1.75);
+    drawMirrorSteelCarvingKnife(ctx, 1.72);
     ctx.restore();
 
     // 7. Poster Farmer Barnaby lunging with Catcher Net in Left Hand & Carving Knife in Right Hand!
     const farmerBob = Math.sin(timeSeconds * 6.5) * 5;
     const mockFarmer = {
-      x: 868,
-      y: 486 + farmerBob,
+      x: 696,
+      y: 492 + farmerBob,
       facingAngle: Math.PI - 0.14,
       state: 'cornering',
       equippedTool: 'catcher_net',
@@ -440,19 +475,24 @@ export class AutumnStorybookCanvasRenderer {
     };
     ctx.save();
     ctx.translate(mockFarmer.x, mockFarmer.y);
-    ctx.scale(2.12, 2.12);
+    ctx.scale(1.98, 1.98);
     ctx.translate(-mockFarmer.x, -mockFarmer.y);
     renderFarmerBarnabySprite(ctx, mockFarmer, timeSeconds);
     ctx.restore();
 
     // 8. Poster Oak Butcher Block with Gleaming Mirror-Steel Carving Knives!
-    this.renderPosterButcherBlockWithKnives(ctx, 982, 646, timeSeconds);
+    ctx.save();
+    ctx.translate(772, 662);
+    ctx.scale(0.86, 0.86);
+    ctx.translate(-772, -662);
+    this.renderPosterButcherBlockWithKnives(ctx, 772, 662, timeSeconds);
+    ctx.restore();
 
     // 9. Poster Plucky Turkey Hero (reflects currently selected Turkey Breed!)
     const turkeyBounce = Math.abs(Math.sin(timeSeconds * 8.5)) * 11;
     const mockTurkey = {
-      x: 618,
-      y: 572,
+      x: 534,
+      y: 576,
       jumpHeightZ: turkeyBounce,
       facingAngle: -0.2,
       stridePhase: timeSeconds * 12,
@@ -463,33 +503,32 @@ export class AutumnStorybookCanvasRenderer {
       beakOpenTimer: Math.sin(timeSeconds * 3) > 0.2 ? 0.2 : 0,
       eyeExpression: 'headband_dash',
       headbandActiveTimer: 1.0,
-      hasCastIronTailShield: liveHeroRef ? liveHeroRef.hasCastIronTailShield : false,
+      hasCastIronTailShield: liveHeroRef ? liveHeroRef.hasCastIronTailShield : true,
       modifiers: liveHeroRef ? liveHeroRef.modifiers : undefined,
       afterimages: [],
     };
     ctx.save();
     ctx.translate(mockTurkey.x, mockTurkey.y);
-    ctx.scale(2.45, 2.45);
+    ctx.scale(2.36, 2.36);
     ctx.translate(-mockTurkey.x, -mockTurkey.y);
     renderExpressiveTurkeyHero(ctx, mockTurkey, [], timeSeconds);
     ctx.restore();
 
     // Foreground Harvest Pumpkins, Sweet Corn & Golden Acorns
-    this.drawStorybookPumpkin(ctx, 1178, 676, 42);
-    this.drawStorybookPumpkin(ctx, 1232, 658, 30);
-    this.drawStorybookPumpkin(ctx, 884, 684, 29);
-    renderHarvestPickupItem(ctx, { kind: 'golden_acorn', x: 762, y: 672 }, timeSeconds * 4);
-    renderHarvestPickupItem(ctx, { kind: 'corn', x: 716, y: 686 }, timeSeconds * 4 + 1);
+    this.drawStorybookPumpkin(ctx, 856, 678, 32);
+    this.drawStorybookPumpkin(ctx, 678, 690, 26);
+    renderHarvestPickupItem(ctx, { kind: 'golden_acorn', x: 632, y: 676 }, timeSeconds * 4);
+    renderHarvestPickupItem(ctx, { kind: 'corn', x: 592, y: 690 }, timeSeconds * 4 + 1);
 
     if (vfxSystem) {
       vfxSystem.renderScreenSpaceLeavesAndDangerVignette(ctx, null, null, timeSeconds);
     }
 
-    // Crisp High-Contrast Comic Speech Callout above Turkey (drawn above vignette for crystal legibility)
+    // Crisp High-Contrast Comic Speech Callout above Turkey
     this.renderComicSpeechBubble(
       ctx,
-      628,
-      408,
+      548,
+      416,
       'NOT TODAY, GRAVY BOAT!',
       false,
       'turkey',
@@ -769,103 +808,279 @@ export class AutumnStorybookCanvasRenderer {
   // Stage Ground, Walls & Biome Architecture
   // ---------------------------------------------------------------------------
 
-  renderStageFloorAndArchitecture(ctx, stageWorld, cameraScrollX, timeSeconds) {
+  renderStageFloorAndArchitecture(ctx, stageWorld, viewLeftX, viewRightX, timeSeconds) {
     const cfg = stageWorld.stageConfig;
     const topY = STORYBOOK_CANVAS_DIMENSIONS.laneTopY;
     const botY = STORYBOOK_CANVAS_DIMENSIONS.laneBottomY;
+    const drawStartX = viewLeftX - 110;
+    const drawSpanW = viewRightX - viewLeftX + 220;
 
     const floorGrad = ctx.createLinearGradient(0, topY, 0, botY);
     floorGrad.addColorStop(0, cfg.groundSecondary);
     floorGrad.addColorStop(0.5, cfg.groundPrimary);
     floorGrad.addColorStop(1, cfg.groundSecondary);
     ctx.fillStyle = floorGrad;
-    ctx.fillRect(0, 0, this.width, this.height);
+    ctx.fillRect(drawStartX, topY - 10, drawSpanW, botY - topY + 20);
 
-    const tileStep = 96;
-    const startTile = Math.floor(cameraScrollX / tileStep);
-    const endTile = Math.ceil((cameraScrollX + this.width) / tileStep) + 1;
+    const tileStep = 72;
+    const startTile = Math.floor(drawStartX / tileStep);
+    const endTile = Math.ceil((drawStartX + drawSpanW) / tileStep) + 1;
 
     for (let tx = startTile; tx <= endTile; tx++) {
-      const screenX = tx * tileStep - cameraScrollX;
+      const worldX = tx * tileStep;
 
       if (cfg.themeKey === 'farmyard') {
-        ctx.fillStyle = tx % 2 === 0 ? 'rgba(251, 191, 36, 0.06)' : 'rgba(45, 21, 9, 0.09)';
-        ctx.fillRect(screenX, topY, tileStep - 4, botY - topY);
+        // Warm harvest furrow bands, cobble stepping stones, straw wisps & clover
+        ctx.fillStyle = tx % 2 === 0 ? 'rgba(251, 191, 36, 0.08)' : 'rgba(45, 21, 9, 0.11)';
+        ctx.fillRect(worldX, topY, tileStep - 3, botY - topY);
+
+        // Center cobblestone garden stepping stones
+        const stoneY = 432 + Math.sin(tx * 0.9) * 26;
+        ctx.fillStyle = 'rgba(180, 142, 104, 0.34)';
+        ctx.strokeStyle = 'rgba(45, 21, 9, 0.36)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(worldX + 34, stoneY, 24, 13, (tx % 3 - 1) * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Scattered golden straw wisps & clover tufts
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.42)';
+        ctx.lineWidth = 1.8;
+        const strawY = topY + 42 + ((Math.abs(tx) * 89) % (botY - topY - 84));
+        ctx.beginPath();
+        ctx.moveTo(worldX + 14, strawY);
+        ctx.lineTo(worldX + 28, strawY + 5);
+        ctx.moveTo(worldX + 18, strawY + 7);
+        ctx.lineTo(worldX + 32, strawY + 2);
+        ctx.stroke();
+
         ctx.fillStyle = '#65a30d';
-        const grassY = topY + 26 + ((tx * 73) % (botY - topY - 52));
-        ctx.fillRect(screenX + 20, grassY, 10, 4);
-        ctx.fillRect(screenX + 24, grassY - 4, 4, 8);
+        const grassY = topY + 26 + ((Math.abs(tx) * 73) % (botY - topY - 52));
+        ctx.fillRect(worldX + 46, grassY, 9, 3.5);
+        ctx.fillRect(worldX + 49, grassY - 3, 3.5, 8);
       } else if (cfg.themeKey === 'barn') {
-        ctx.strokeStyle = 'rgba(30, 13, 5, 0.34)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(screenX, topY, tileStep, botY - topY);
-        for (let py = topY + 60; py < botY; py += 60) {
+        // Hand-planed rustic oak floorboards, nailheads & golden hay drifts
+        ctx.strokeStyle = 'rgba(30, 13, 5, 0.38)';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(worldX, topY, tileStep, botY - topY);
+        for (let py = topY + 54; py < botY; py += 54) {
           ctx.beginPath();
-          ctx.moveTo(screenX, py);
-          ctx.lineTo(screenX + tileStep, py);
+          ctx.moveTo(worldX, py);
+          ctx.lineTo(worldX + tileStep, py);
           ctx.stroke();
+          ctx.fillStyle = 'rgba(28, 25, 23, 0.45)';
+          ctx.beginPath();
+          ctx.arc(worldX + 8, py - 9, 1.8, 0, Math.PI * 2);
+          ctx.arc(worldX + tileStep - 8, py - 9, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (tx % 2 === 0) {
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+          ctx.beginPath();
+          ctx.ellipse(worldX + 36, topY + 24, 28, 9, 0.08, 0, Math.PI * 2);
+          ctx.ellipse(worldX + 28, botY - 24, 26, 8, -0.08, 0, Math.PI * 2);
+          ctx.fill();
         }
       } else if (cfg.themeKey === 'kitchen') {
-        const rows = 6;
+        // Glazed terracotta & slate hearth tiles with beveled warm sheen
+        const rows = 8;
         const rowH = (botY - topY) / rows;
         for (let r = 0; r < rows; r++) {
           const isTerracotta = (tx + r) % 2 === 0;
-          ctx.fillStyle = isTerracotta ? 'rgba(180, 83, 9, 0.24)' : 'rgba(30, 27, 24, 0.24)';
-          ctx.fillRect(screenX + 2, topY + r * rowH + 2, tileStep - 4, rowH - 4);
+          const tileY = topY + r * rowH;
+          ctx.fillStyle = isTerracotta ? 'rgba(194, 65, 12, 0.30)' : 'rgba(28, 25, 23, 0.30)';
+          ctx.fillRect(worldX + 1.5, tileY + 1.5, tileStep - 3, rowH - 3);
+          ctx.strokeStyle = isTerracotta ? 'rgba(253, 186, 116, 0.14)' : 'rgba(148, 163, 184, 0.09)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(worldX + 3, tileY + 3, tileStep - 6, rowH - 6);
         }
       } else if (cfg.themeKey === 'banquet') {
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.14)';
-        ctx.strokeRect(screenX, topY, tileStep, botY - topY);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.18)';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(worldX, topY, tileStep, botY - topY);
+      }
+
+      // Scattered fallen autumn maple leaves along floor margins in every Act
+      if (tx % 2 === 0) {
+        const leafX = worldX + ((Math.abs(tx) * 37) % 52) + 8;
+        const leafY = tx % 4 === 0 ? topY + 22 + ((Math.abs(tx) * 19) % 44) : botY - 24 - ((Math.abs(tx) * 23) % 42);
+        ctx.save();
+        ctx.translate(leafX, leafY);
+        ctx.rotate((tx % 5) * 0.6);
+        ctx.fillStyle = tx % 4 === 0 ? 'rgba(234, 88, 12, 0.62)' : 'rgba(220, 38, 38, 0.56)';
+        ctx.beginPath();
+        ctx.moveTo(0, -5.5);
+        ctx.lineTo(4.5, 0);
+        ctx.lineTo(0, 5.5);
+        ctx.lineTo(-4.5, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Woven Crimson & Harvest-Gold Kitchen Runner Rugs (Act 3)
+    if (cfg.themeKey === 'kitchen') {
+      const rugSegSpan = 360;
+      const startRug = Math.floor(drawStartX / rugSegSpan);
+      const endRug = Math.ceil((drawStartX + drawSpanW) / rugSegSpan);
+      for (let rg = startRug; rg <= endRug; rg++) {
+        const rx = rg * rugSegSpan + 24;
+        const rw = 292;
+        const ry = 388;
+        const rh = 114;
+        if (rx + rw >= stageWorld.exitGateX - 30) continue;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(153, 27, 27, 0.56)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.38)';
+        ctx.lineWidth = 1.3;
+        ctx.strokeRect(rx + 7, ry + 7, rw - 14, rh - 14);
+
+        // Woven folk diamonds along kitchen rug
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.26)';
+        for (let dx = rx + 42; dx < rx + rw - 30; dx += 52) {
+          ctx.beginPath();
+          ctx.moveTo(dx, ry + rh * 0.5 - 14);
+          ctx.lineTo(dx + 16, ry + rh * 0.5);
+          ctx.lineTo(dx, ry + rh * 0.5 + 14);
+          ctx.lineTo(dx - 16, ry + rh * 0.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Cream fringe tassels at rug ends
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.62)';
+        ctx.lineWidth = 1.6;
+        for (let fy = ry + 8; fy <= ry + rh - 8; fy += 9) {
+          ctx.beginPath();
+          ctx.moveTo(rx - 7, fy);
+          ctx.lineTo(rx, fy);
+          ctx.moveTo(rx + rw, fy);
+          ctx.lineTo(rx + rw + 7, fy);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
     }
 
     if (cfg.themeKey === 'banquet') {
-      ctx.fillStyle = 'rgba(153, 27, 27, 0.55)';
-      ctx.fillRect(0, 330, this.width, 210);
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(0, 330, this.width, 5);
-      ctx.fillRect(0, 535, this.width, 5);
+      const carpetEnd = Math.min(drawStartX + drawSpanW, stageWorld.exitGateX);
+      if (carpetEnd > drawStartX) {
+        ctx.fillStyle = 'rgba(153, 27, 27, 0.58)';
+        ctx.fillRect(drawStartX, 344, carpetEnd - drawStartX, 188);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(drawStartX, 344, carpetEnd - drawStartX, 4.5);
+        ctx.fillRect(drawStartX, 528, carpetEnd - drawStartX, 4.5);
+      }
+    }
+
+    // Warm Orange Floor Radiance Cast by Every 425°F Roasting Oven!
+    if (Array.isArray(stageWorld.roastingOvens)) {
+      for (let i = 0; i < stageWorld.roastingOvens.length; i++) {
+        const ov = stageWorld.roastingOvens[i];
+        if (ov.x < drawStartX - 180 || ov.x > drawStartX + drawSpanW + 180) continue;
+        const glowRadius = ov.phase === 'blasting' ? 175 : ov.phase === 'telegraph' ? 130 : 85;
+        const alpha = ov.phase === 'blasting' ? 0.34 : ov.phase === 'telegraph' ? 0.22 : 0.11;
+        const hearthGrad = ctx.createRadialGradient(ov.mouthX, ov.mouthY, 6, ov.mouthX, ov.mouthY, glowRadius);
+        hearthGrad.addColorStop(0, `rgba(254, 215, 170, ${alpha * 1.25})`);
+        hearthGrad.addColorStop(0.45, `rgba(249, 115, 22, ${alpha})`);
+        hearthGrad.addColorStop(1, 'rgba(185, 28, 28, 0)');
+        ctx.fillStyle = hearthGrad;
+        ctx.beginPath();
+        ctx.arc(ov.mouthX, ov.mouthY, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // Freedom Woods emerald meadow past exitGateX!
-    const sanctuaryScreenX = stageWorld.exitGateX - cameraScrollX;
-    if (sanctuaryScreenX < this.width) {
-      const woodsGrad = ctx.createLinearGradient(Math.max(0, sanctuaryScreenX), 0, this.width, 0);
+    if (stageWorld.exitGateX < drawStartX + drawSpanW) {
+      const woodsStart = Math.max(drawStartX, stageWorld.exitGateX);
+      const woodsW = drawStartX + drawSpanW - woodsStart;
+      const woodsGrad = ctx.createLinearGradient(stageWorld.exitGateX, 0, stageWorld.exitGateX + 260, 0);
       woodsGrad.addColorStop(0, '#3f6212');
       woodsGrad.addColorStop(1, '#15803d');
       ctx.fillStyle = woodsGrad;
-      ctx.fillRect(Math.max(0, sanctuaryScreenX), topY, this.width - Math.max(0, sanctuaryScreenX), botY - topY);
+      ctx.fillRect(woodsStart, topY, woodsW, botY - topY);
     }
 
-    // Top & Bottom Storybook Perimeter Walls
-    ctx.fillStyle = '#261207';
-    ctx.fillRect(0, 0, this.width, topY - 14);
-    ctx.fillRect(0, botY + 14, this.width, this.height - (botY + 14));
+    // Top & Bottom Storybook Perimeter Timber Walls & Baseboard Trim
+    ctx.fillStyle = '#241006';
+    ctx.fillRect(drawStartX, -180, drawSpanW, topY - 14 + 180);
+    ctx.fillRect(drawStartX, botY + 14, drawSpanW, 320);
 
     ctx.fillStyle = '#78350f';
-    ctx.fillRect(0, topY - 16, this.width, 16);
-    ctx.fillRect(0, botY, this.width, 16);
+    ctx.fillRect(drawStartX, topY - 16, drawSpanW, 16);
+    ctx.fillRect(drawStartX, botY, drawSpanW, 16);
     ctx.fillStyle = '#d97706';
-    ctx.fillRect(0, topY - 3, this.width, 3);
-    ctx.fillRect(0, botY, this.width, 3);
+    ctx.fillRect(drawStartX, topY - 3, drawSpanW, 3);
+    ctx.fillRect(drawStartX, botY, drawSpanW, 3);
 
+    // Scenic Baseboard Harvest Baskets, Roasting Pans, Pumpkins & Wall Sconces
     for (let tx = startTile; tx <= endTile; tx += 2) {
-      const sx = tx * tileStep - cameraScrollX + 42;
-      const glow = 0.7 + Math.sin(timeSeconds * 6 + tx) * 0.15;
-      const wallGlow = ctx.createRadialGradient(sx, topY - 8, 4, sx, topY - 8, 68);
-      wallGlow.addColorStop(0, `rgba(251, 191, 36, ${0.32 * glow})`);
+      const sx = tx * tileStep + 36;
+      const glow = 0.72 + Math.sin(timeSeconds * 6 + tx) * 0.14;
+      const wallGlow = ctx.createRadialGradient(sx, topY - 6, 4, sx, topY - 6, 66);
+      wallGlow.addColorStop(0, `rgba(251, 191, 36, ${0.34 * glow})`);
       wallGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
       ctx.fillStyle = wallGlow;
       ctx.beginPath();
-      ctx.arc(sx, topY - 8, 68, 0, Math.PI * 2);
+      ctx.arc(sx, topY - 6, 66, 0, Math.PI * 2);
       ctx.fill();
+
+      // Decorative non-blocking wall-shelf props along upper/lower wainscoting
+      if (sx < stageWorld.exitGateX - 60 && tx % 4 === 0) {
+        if (cfg.themeKey === 'kitchen' || cfg.themeKey === 'banquet') {
+          // Copper roasting pan & herb bundle tucked on upper counter molding
+          ctx.save();
+          ctx.translate(sx + 26, topY - 10);
+          ctx.fillStyle = '#b45309';
+          ctx.strokeStyle = '#1e0d05';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(-14, -6, 28, 11, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(-6, -3, 12, 4);
+          ctx.restore();
+        }
+        // Woven corn & mini-pumpkin basket along lower baseboard
+        ctx.save();
+        ctx.translate(sx - 18, botY + 8);
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#1e0d05';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(-4, -2, 3.5, 0, Math.PI * 2);
+        ctx.arc(3, -3, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.arc(6, 1, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
   }
 
-  renderSurfaceSpillZones(ctx, surfaceZones, cameraScrollX, timeSeconds) {
+  renderSurfaceSpillZones(ctx, surfaceZones, viewLeftX, viewRightX, timeSeconds) {
     for (let i = 0; i < surfaceZones.length; i++) {
       const zone = surfaceZones[i];
-      if (zone.x + zone.radiusX < cameraScrollX - 40 || zone.x - zone.radiusX > cameraScrollX + this.width + 40) {
+      if (zone.x + zone.radiusX < viewLeftX - 50 || zone.x - zone.radiusX > viewRightX + 50) {
         continue;
       }
       ctx.save();
@@ -926,10 +1141,10 @@ export class AutumnStorybookCanvasRenderer {
     }
   }
 
-  renderSnapFootTraps(ctx, snapTraps, cameraScrollX) {
+  renderSnapFootTraps(ctx, snapTraps, viewLeftX, viewRightX) {
     for (let i = 0; i < snapTraps.length; i++) {
       const trap = snapTraps[i];
-      if (trap.x < cameraScrollX - 60 || trap.x > cameraScrollX + this.width + 60) continue;
+      if (trap.x < viewLeftX - 60 || trap.x > viewRightX + 60) continue;
       ctx.save();
       ctx.translate(trap.x, trap.y);
       const sprung = trap.rearmTimer > 0;
@@ -999,25 +1214,35 @@ export class AutumnStorybookCanvasRenderer {
     }
   }
 
-  renderDeconflictedStageSpeechBubbles(ctx, cameraScrollX, farmerPursuer, turkeyHero, farmHound, floatingPopups = []) {
+  renderDeconflictedStageSpeechBubbles(
+    ctx,
+    safeLeftWorld,
+    safeRightWorld,
+    safeTopWorld,
+    safeBotWorld,
+    farmerPursuer,
+    turkeyHero,
+    farmHound,
+    floatingPopups = [],
+  ) {
     const bubbles = [];
     ctx.save();
-    ctx.font = '900 12px "Segoe UI", sans-serif';
+    ctx.font = '900 10.5px "Segoe UI", sans-serif';
 
     const enqueueBubble = (rawX, rawY, text, isUrgent, speakerKind) => {
-      const w = Math.min(305, ctx.measureText(text).width + 24);
+      const w = Math.min(235, ctx.measureText(text).width + 20);
       const clampedX = clampScalar(
         rawX,
-        cameraScrollX + w * 0.5 + 14,
-        cameraScrollX + this.width - w * 0.5 - 14,
+        safeLeftWorld + w * 0.5 + 8,
+        safeRightWorld - w * 0.5 - 8,
       );
-      const clampedY = clampScalar(rawY, 92, 718);
+      const clampedY = clampScalar(rawY, safeTopWorld + 14, safeBotWorld - 14);
       bubbles.push({
         x: clampedX,
         y: clampedY,
         anchorX: rawX,
         w,
-        h: 28,
+        h: 23,
         text,
         isUrgent,
         speakerKind,
@@ -1027,7 +1252,7 @@ export class AutumnStorybookCanvasRenderer {
     if (turkeyHero.speechBubbleTimer > 0 && turkeyHero.speechBubbleText) {
       enqueueBubble(
         turkeyHero.x,
-        turkeyHero.y - (turkeyHero.jumpHeightZ || 0) - 66,
+        turkeyHero.y - (turkeyHero.jumpHeightZ || 0) - 56,
         turkeyHero.speechBubbleText,
         false,
         'turkey',
@@ -1037,7 +1262,7 @@ export class AutumnStorybookCanvasRenderer {
     if (farmerPursuer.speechBubbleTimer > 0 && farmerPursuer.speechBubbleText) {
       enqueueBubble(
         farmerPursuer.x,
-        farmerPursuer.y - 88,
+        farmerPursuer.y - 78,
         farmerPursuer.speechBubbleText,
         farmerPursuer.state === 'sighted' || farmerPursuer.state === 'cornering',
         'farmer',
@@ -1047,7 +1272,7 @@ export class AutumnStorybookCanvasRenderer {
     if (farmHound && farmHound.active && farmHound.speechBubbleTimer > 0 && farmHound.speechBubbleText) {
       enqueueBubble(
         farmHound.x,
-        farmHound.y - 54,
+        farmHound.y - 46,
         farmHound.speechBubbleText,
         false,
         'hound',
@@ -1062,16 +1287,24 @@ export class AutumnStorybookCanvasRenderer {
         const b = bubbles[i];
         for (let p = 0; p < floatingPopups.length; p++) {
           const pop = floatingPopups[p];
-          if (Math.abs(b.x - pop.x) < b.w * 0.5 + 125 && Math.abs(b.y - pop.y) < 34) {
-            b.y = clampScalar(b.y < pop.y ? pop.y - 36 : pop.y + 36, 90, 720);
+          if (Math.abs(b.x - pop.x) < b.w * 0.5 + 95 && Math.abs(b.y - pop.y) < 30) {
+            b.y = clampScalar(
+              b.y < pop.y ? pop.y - 30 : pop.y + 30,
+              safeTopWorld + 14,
+              safeBotWorld - 14,
+            );
           }
         }
         for (let j = 0; j < i; j++) {
           const prev = bubbles[j];
-          const overlapX = Math.abs(b.x - prev.x) < (b.w + prev.w) * 0.5 + 10;
-          const overlapY = Math.abs(b.y - prev.y) < 32;
+          const overlapX = Math.abs(b.x - prev.x) < (b.w + prev.w) * 0.5 + 8;
+          const overlapY = Math.abs(b.y - prev.y) < 28;
           if (overlapX && overlapY) {
-            b.y = clampScalar(prev.y > 140 ? prev.y - 36 : prev.y + 36, 90, 720);
+            b.y = clampScalar(
+              prev.y > safeTopWorld + 44 ? prev.y - 30 : prev.y + 30,
+              safeTopWorld + 14,
+              safeBotWorld - 14,
+            );
           }
         }
       }
@@ -1085,9 +1318,10 @@ export class AutumnStorybookCanvasRenderer {
 
   renderComicSpeechBubble(ctx, x, y, message, isUrgent, speakerKind = 'farmer', tailOffsetX = 0) {
     ctx.save();
-    ctx.font = '900 12px "Segoe UI", sans-serif';
-    const textWidth = Math.min(305, ctx.measureText(message).width + 24);
-    const boxH = 28;
+    const isTitleBubble = tailOffsetX === 0 && y > 400 && x > 500 && x < 600;
+    ctx.font = isTitleBubble ? '900 12.5px "Segoe UI", sans-serif' : '900 10.5px "Segoe UI", sans-serif';
+    const textWidth = Math.min(isTitleBubble ? 260 : 235, ctx.measureText(message).width + 20);
+    const boxH = isTitleBubble ? 28 : 23;
 
     ctx.translate(x, y);
     ctx.shadowColor = 'rgba(12, 5, 2, 0.45)';

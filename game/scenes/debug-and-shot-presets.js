@@ -1,8 +1,7 @@
 // ============================================================================
 // Gobble Break: The Great Thanksgiving Escape
 // Module 14 — URL Query / Hash & Debug Hotkey Scene Director (100% Live Engine)
-// Jumps cleanly into Title, Stage 1 Farmyard Stealth, Stage 3 Kitchen Chase,
-// Stage 2/4, Roost Upgrade Shop, Journey Journal, or Victory/Caught Screens!
+// Close-Up 1.72x Camera Framing + 4-Edge Tactical HUD Showcases!
 // ============================================================================
 
 import {
@@ -42,8 +41,8 @@ export function applyLiveEngineScenePreset(game, presetName, options = {}) {
     game.rng.reseed(game.baseSeed);
   }
 
-  // 1. Title Poster Screen
-  if (!normalized || normalized === 'start' || normalized === 'title') {
+  // 1. Title Screen & Integrated Stage/Refit Loadout Dock
+  if (!normalized || normalized === 'start' || normalized === 'title' || normalized === 'loadout') {
     game.enterTitleScreenMode();
     return;
   }
@@ -68,159 +67,152 @@ export function applyLiveEngineScenePreset(game, presetName, options = {}) {
     return;
   }
 
-  // 5. Stage 1: Golden Pumpkin Farmyard Stealth & Decoy Showcase
+  // 5. Stage 1: Close-Up 1.72x Farmyard Haystack Stealth & Corn Decoy Lure (?shot=farm / #farm / F2)
   if (normalized === 'farm' || normalized === 'farmyard' || normalized === 'stage1') {
     game.startNewEscapeCampaign(1, false, game.baseSeed);
-    game.ui.showCompactStageRouteStrip(1);
+    game.ui.stageBannerToast.classList.add('is-hidden');
 
-    // Keep sightline around Farmer Barnaby's golden search cone, Hollow Haystack & corn trail crisp
+    // Clear random clutter inside the 1.72x center arena [1010..1490] so every silhouette pops!
     game.stageWorld.surfaceZones = game.stageWorld.surfaceZones.filter(
-      (z) => Math.abs(z.x - 965) > 125 && Math.abs(z.x - 1420) > 220,
+      (z) => z.x < 980 || z.x > 1520,
     );
     game.stageWorld.cleaverBlocks = game.stageWorld.cleaverBlocks.filter(
-      (b) => b.x < 1150 || b.x > 1680,
+      (b) => b.x < 980 || b.x > 1520,
     );
     game.stageWorld.obstacles = game.stageWorld.obstacles.filter(
-      (o) =>
-        o.isCorneringGate ||
-        o.kind === 'gate_post_wing' ||
-        (Math.abs(o.x - 1140) > 220 && Math.abs(o.x - 1440) > 190),
+      (o) => o.isCorneringGate || o.kind === 'gate_post_wing' || o.x < 980 || o.x > 1520,
     );
     game.stageWorld.coverSpots = game.stageWorld.coverSpots.filter(
-      (c) => c.x < 1120 || c.x > 1660,
+      (c) => c.x < 980 || c.x > 1520,
     );
+    game.stageWorld.roastingOvens = game.stageWorld.roastingOvens.filter(
+      (ov) => ov.x < 980 || ov.x > 1520,
+    );
+    game.hazardDirector.aerialFallingKnives = [];
+    game.hazardDirector.spinningKnives = [];
 
-    // Add iconic Farmyard Pumpkin Clusters & Split-Rail Fence Hurdles around the lane!
+    // Add rich Autumn Farmyard Pumpkin Clusters & Split-Rail Hurdle inside the 1.72x view
     game.stageWorld.obstacles.push(
       {
-        id: 'farm_showcase_pumpkins_top',
+        id: 'farm_v2_pumpkins_top',
         kind: 'pumpkin_cluster',
-        x: 1055,
-        y: 255,
-        w: 76,
-        h: 54,
-        lowHurdle: true,
-        blocksVision: false,
-      },
-      {
-        id: 'farm_showcase_pumpkins_bot',
-        kind: 'pumpkin_cluster',
-        x: 1455,
-        y: 598,
-        w: 82,
-        h: 56,
-        lowHurdle: true,
-        blocksVision: false,
-      },
-      {
-        id: 'farm_showcase_fence_hurdle',
-        kind: 'hay_bale_hurdle',
-        x: 1645,
-        y: 448,
-        w: 44,
-        h: 92,
-        lowHurdle: true,
-        blocksVision: false,
-      },
-    );
-
-    // Prominent Golden Hollow Haystacks cleanly framed without speech-bubble overlap!
-    game.stageWorld.coverSpots.push(
-      {
-        id: 'cover_farm_hero_haystack',
-        kind: 'hollow_haystack',
-        label: 'Hollow Haystack',
-        x: 1192,
-        y: 298,
-        radius: 48,
-        rustleTimer: 0.35,
-        visitedByHero: true,
-      },
-      {
-        id: 'cover_farm_ahead_haystack',
-        kind: 'hollow_haystack',
-        label: 'Hollow Haystack',
-        x: 1565,
+        x: 1105,
         y: 268,
-        radius: 46,
-        rustleTimer: 0,
-        visitedByHero: false,
+        w: 72,
+        h: 50,
+        lowHurdle: true,
+        blocksVision: false,
+      },
+      {
+        id: 'farm_v2_pumpkins_bot',
+        kind: 'pumpkin_cluster',
+        x: 1368,
+        y: 492,
+        w: 76,
+        h: 52,
+        lowHurdle: true,
+        blocksVision: false,
       },
     );
 
-    // Bright arc of Golden Corn Cobs & Golden Acorns beckoning ahead through the pumpkin farmyard!
-    game.stageWorld.pickups = game.stageWorld.pickups.filter(
-      (p) => p.x < 1260 || p.x > 1660,
-    );
-    const showcaseCornArc = [
-      { id: 'farm_corn_1', kind: 'corn', x: 1372, y: 446, radius: 16 },
-      { id: 'farm_corn_2', kind: 'corn', x: 1422, y: 422, radius: 16 },
-      { id: 'farm_corn_3', kind: 'corn', x: 1474, y: 408, radius: 16 },
-      { id: 'farm_acorn_1', kind: 'golden_acorn', x: 1528, y: 414, radius: 18 },
-      { id: 'farm_corn_4', kind: 'corn', x: 1580, y: 434, radius: 16 },
-      { id: 'farm_corn_5', kind: 'corn', x: 1405, y: 525, radius: 16 },
-      { id: 'farm_corn_6', kind: 'corn', x: 1462, y: 538, radius: 16 },
-    ];
-    game.stageWorld.pickups.push(...showcaseCornArc);
+    // Golden Hollow Haystack Cover Spot right where Turkey Hero sneaks & peeks!
+    const heroHaystack = {
+      id: 'cover_farm_v2_haystack',
+      kind: 'hollow_haystack',
+      label: 'Hollow Haystack',
+      x: 1258,
+      y: 326,
+      radius: 48,
+      rustleTimer: 0.45,
+      visitedByHero: true,
+    };
+    game.stageWorld.coverSpots.push(heroHaystack, {
+      id: 'cover_farm_v2_corn_patch',
+      kind: 'corn_patch',
+      label: 'Tall Cornrow',
+      x: 1412,
+      y: 288,
+      radius: 40,
+      rustleTimer: 0,
+      visitedByHero: false,
+    });
 
-    const targetX = 1288;
-    game.turkeyHero.x = targetX;
-    game.turkeyHero.y = 434;
-    game.turkeyHero.vx = 188;
-    game.turkeyHero.vy = -16;
-    game.turkeyHero.facingAngle = -0.08;
-    game.turkeyHero.stamina = 96;
-    game.turkeyHero.grazeCooldownTimer = 0.45;
+    // Gleaming Sweet Corn & Golden Acorn trail beckoning ahead!
+    game.stageWorld.pickups = game.stageWorld.pickups.filter(
+      (p) => p.x < 1000 || p.x > 1500,
+    );
+    game.stageWorld.pickups.push(
+      { id: 'farm_v2_corn_1', kind: 'corn', x: 1332, y: 382, radius: 16 },
+      { id: 'farm_v2_corn_2', kind: 'corn', x: 1372, y: 368, radius: 16 },
+      { id: 'farm_v2_acorn_1', kind: 'golden_acorn', x: 1412, y: 374, radius: 18 },
+      { id: 'farm_v2_corn_3', kind: 'corn', x: 1445, y: 396, radius: 16 },
+    );
+
+    // Turkey Hero crouching/sneaking right out from behind the Golden Hollow Haystack!
+    const heroX = 1272;
+    game.turkeyHero.x = heroX;
+    game.turkeyHero.y = 364;
+    game.turkeyHero.vx = 135;
+    game.turkeyHero.vy = 12;
+    game.turkeyHero.facingAngle = 0.08;
+    game.turkeyHero.isCrouching = true;
+    game.turkeyHero.stamina = 98;
     game.turkeyHero.hasCastIronTailShield = true;
-    game.turkeyHero.speechBubbleText = 'PAST THE HAYSTACK—GRAB THE CORN!';
+    game.turkeyHero.speechBubbleText = 'SHHH! CORN DECOY FOOLED HIM!';
     game.turkeyHero.speechBubbleTimer = 4.5;
 
-    game.farthestStagePixels = targetX - game.stageWorld.heroSpawn.x;
-    game.score = 4860;
-    game.comboMultiplier = 2.25;
+    game.farthestStagePixels = heroX - game.stageWorld.heroSpawn.x;
+    game.score = 6420;
+    game.comboMultiplier = 2.5;
     game.comboDecayTimer = 4.5;
-    game.cornCollectedThisRun = 27;
+    game.closeShaveStreak = 2;
+    game.closeCallGrazes = 2;
+    game.coverSpotsUsedCount = 1;
+    game.decoysUsedCount = 1;
+    game.decoysLuredCount = 1;
+    game.cornCollectedThisRun = 28;
     game.acornsCollectedThisRun = 1;
 
-    // Active thrown Gobble Decoy luring Farmer Barnaby's golden-yellow search cone!
+    // Active Thrown Corn/Gobble Decoy luring Farmer Barnaby's yellow search cone downward!
     game.pickupsManager.activeGobbleDecoys = [
       {
-        x: 1118,
-        y: 542,
+        x: 1178,
+        y: 474,
         inFlight: false,
         activeTimer: 3.6,
         lureRadiusPx: 460,
         squawkPulseTimer: 0.55,
         wobblePhase: 1.2,
+        luredFarmerOnce: true,
       },
     ];
 
-    game.farmerPursuer.x = 948;
-    game.farmerPursuer.y = 482;
+    game.farmerPursuer.x = 1058;
+    game.farmerPursuer.y = 426;
     game.farmerPursuer.spawnGraceTimer = 0;
-    game.farmerPursuer.luredByDecoyTimer = 2.4;
-    game.farmerPursuer.decoyTargetX = 1118;
-    game.farmerPursuer.decoyTargetY = 542;
+    game.farmerPursuer.luredByDecoyTimer = 2.6;
+    game.farmerPursuer.decoyTargetX = 1178;
+    game.farmerPursuer.decoyTargetY = 474;
     game.farmerPursuer.state = 'suspicious';
+    game.farmerPursuer.alertMeter = 68;
     game.farmerPursuer.equippedTool = 'basting_ladle';
-    game.farmerPursuer.facingAngle = 0.34;
-    game.farmerPursuer.speechBubbleText = 'HUH?! SOMETHING RUSTLED THAT HAY!';
+    game.farmerPursuer.facingAngle = 0.38;
+    game.farmerPursuer.speechBubbleText = 'HUH?! DID THAT CORN DECOY GOBBLE?!';
     game.farmerPursuer.speechBubbleTimer = 4.5;
 
-    // Keep Farmyard shot focused cleanly on pumpkin stealth, haystack, search cone & corn
-    game.stageWorld.roastingOvens = game.stageWorld.roastingOvens.filter(
-      (ov) => ov.x < 900 || ov.x > 1680,
-    );
-    game.hazardDirector.aerialFallingKnives = [];
-    game.hazardDirector.spinningKnives = [];
-
-    game.vfxSystem.emitAcousticRippleRing(1118, 542, 165, '#38bdf8');
-    game.cameraScrollX = clampScalar(
-      game.turkeyHero.x - STORYBOOK_CANVAS_DIMENSIONS.width * 0.37,
-      0,
-      game.stageWorld.worldWidthPx - STORYBOOK_CANVAS_DIMENSIONS.width,
-    );
+    game.vfxSystem.emitAcousticRippleRing(1178, 474, 95, '#38bdf8');
+    game.cameraZoom = 1.72;
+    game.cameraFocusX = 1236;
+    game.cameraFocusY = 392;
     game.stepFixedSimulationTick(STORYBOOK_CANVAS_DIMENSIONS.fixedStepSeconds);
+    game.cameraFocusX = 1236;
+    game.cameraFocusY = 392;
+    game.ui.syncTopHarvestHudTelemetry(
+      game.buildLiveHudTelemetryPayload(
+        (game.turkeyHero.x - game.stageWorld.heroSpawn.x) / STORYBOOK_CANVAS_DIMENSIONS.pixelsPerMeter,
+        false,
+      ),
+    );
     return;
   }
 
@@ -234,114 +226,138 @@ export function applyLiveEngineScenePreset(game, presetName, options = {}) {
     return;
   }
 
-  // 7. Stage 3: The Blazing Kitchen High-Octane Chase Showcase (?shot=kitchen / #kitchen / F4)
+  // 7. Stage 3: 1.72x Close-Up Blazing Kitchen Chase Showcase (?shot=kitchen / #kitchen / F4)
   if (normalized === 'play' || normalized === 'kitchen' || normalized === 'stage3') {
     const actNum = options.actOverride || 3;
     game.startNewEscapeCampaign(actNum, false, game.baseSeed);
     game.ui.stageBannerToast.classList.add('is-hidden');
+    game.stepFixedSimulationTick(STORYBOOK_CANVAS_DIMENSIONS.fixedStepSeconds);
+    game.vfxSystem.clearStageTransientEffects();
 
-    // Keep sightline around Farmer Barnaby, Biscuit, Main Oven & Turkey Hero unobstructed!
+    // Center hero at 184m / 275m (heroX = 5129) inside 1.72x safe window [4880..5365]!
+    const heroX = game.stageWorld.heroSpawn.x + 184 * STORYBOOK_CANVAS_DIMENSIONS.pixelsPerMeter;
+
+    // Clear random clutter inside [4830..5410] so every hero, hazard & prop has museum-grade clarity!
     game.stageWorld.obstacles = game.stageWorld.obstacles.filter(
-      (o) => o.hiddenUnderOvenArt || o.x < 3700 || o.x > 4360,
+      (o) => o.hiddenUnderOvenArt || o.x < 4830 || o.x > 5410,
     );
     game.stageWorld.cleaverBlocks = game.stageWorld.cleaverBlocks.filter(
-      (b) => Math.hypot(b.x - 3955, b.y - 220) > 135,
+      (b) => b.x < 4830 || b.x > 5410,
     );
-    game.stageWorld.roastingOvens = game.stageWorld.roastingOvens.slice(0, 2);
+    game.stageWorld.roastingOvens = game.stageWorld.roastingOvens.slice(0, 1);
     game.stageWorld.coverSpots = game.stageWorld.coverSpots.filter(
-      (c) => c.x < 3740 || c.x > 4320,
+      (c) => c.x < 4830 || c.x > 5410,
     );
     game.stageWorld.surfaceZones = game.stageWorld.surfaceZones.filter(
-      (z) => z.x < 3680 || z.x > 4420,
+      (z) => z.x < 4830 || z.x > 5410,
+    );
+    game.stageWorld.snapTraps = game.stageWorld.snapTraps.filter(
+      (t) => t.x < 4830 || t.x > 5410,
+    );
+    game.stageWorld.pickups = game.stageWorld.pickups.filter(
+      (p) => p.x < 4850 || p.x > 5390,
     );
 
-    // Showcase a slammed Cornering Gate ahead on the right corridor!
-    game.stageWorld.obstacles.push(
-      {
-        id: 'kitchen_showcase_wing',
-        kind: 'gate_post_wing',
-        x: 4462,
-        y: STORYBOOK_CANVAS_DIMENSIONS.laneTopY - 4,
-        w: 28,
-        h: 112,
-        lowHurdle: false,
-        blocksVision: true,
-      },
-      {
-        id: 'kitchen_showcase_gate',
-        kind: 'swinging_cornering_gate',
-        isCorneringGate: true,
-        isOpenGate: false,
-        gateClosedTimer: 3.8,
-        gateCooldownTimer: 0,
-        vaultedCounted: false,
-        x: 4460,
-        y: STORYBOOK_CANVAS_DIMENSIONS.laneTopY + 108,
-        w: 32,
-        h: 210,
-        lowHurdle: false,
-        blocksVision: false,
-      },
+    // Rich Kitchen Props: Sizzling Butter Puddle, Simmering Soup Kettle & Slammed Cornering Gate!
+    game.stageWorld.surfaceZones.push({
+      id: 'kitchen_v2_butter',
+      kind: 'butter',
+      x: heroX + 42,
+      y: 540,
+      radiusX: 48,
+      radiusY: 28,
+    });
+    game.stageWorld.obstacles.push({
+      id: 'kitchen_v2_gate',
+      kind: 'swinging_cornering_gate',
+      isCorneringGate: true,
+      isOpenGate: false,
+      gateClosedTimer: 3.8,
+      gateCooldownTimer: 0,
+      vaultedCounted: false,
+      x: heroX + 218,
+      y: 286,
+      w: 30,
+      h: 206,
+      lowHurdle: false,
+      blocksVision: false,
+    });
+    game.stageWorld.pickups.push(
+      { id: 'kit_v2_corn_1', kind: 'corn', x: heroX + 38, y: 522, radius: 16 },
+      { id: 'kit_v2_acorn_1', kind: 'golden_acorn', x: heroX + 122, y: 512, radius: 18 },
     );
 
-    const heroX = 4115;
-    game.turkeyHero.x = heroX;
-    game.turkeyHero.y = 480;
-    game.turkeyHero.vx = 235;
-    game.turkeyHero.jumpTimer = 0.42;
+    // 1. Center: Expressive Wing-Flapping Turkey Hero in 100% Unobstructed View!
+    game.turkeyHero.x = heroX - 4;
+    game.turkeyHero.y = 452;
+    game.turkeyHero.vx = 255;
+    game.turkeyHero.vy = -8;
+    game.turkeyHero.jumpTimer = 0.36;
     game.turkeyHero.jumpDuration = 0.56;
-    game.turkeyHero.jumpHeightZ = 54;
+    game.turkeyHero.jumpHeightZ = 52;
     game.turkeyHero.stamina = 100;
-    game.turkeyHero.grazeCooldownTimer = 0.42;
+    game.turkeyHero.invulnerableTimer = 0.8;
+    game.turkeyHero.grazeCooldownTimer = 0.55;
     game.turkeyHero.headbandActiveTimer = 2.8;
-    game.turkeyHero.closeShaveGlowTimer = 0.65;
+    game.turkeyHero.closeShaveGlowTimer = 0.68;
     game.turkeyHero.hasCastIronTailShield = true;
+    game.turkeyHero.tailFanOpenness = 0.98;
     game.turkeyHero.barkCooldownTimer = 2.8;
     game.turkeyHero.speechBubbleText = 'NOT TODAY, GRAVY BOAT!';
     game.turkeyHero.speechBubbleTimer = 4.6;
 
     game.farthestStagePixels = heroX - game.stageWorld.heroSpawn.x;
-    game.score = 15450;
+    game.score = 18450;
     game.comboMultiplier = 3.5;
     game.comboDecayTimer = 4.5;
+    game.closeShaveStreak = 4;
+    game.closeCallGrazes = 6;
+    game.hazardDirector.dodgedHazardCount = 6;
     game.cornCollectedThisRun = 61;
     game.acornsCollectedThisRun = 3;
-    game.closeCallGrazes = 8;
 
-    // Relentless Farmer Barnaby right on the Turkey's tail with blazing Crimson Alert Cone!
-    game.farmerPursuer.x = 3815;
-    game.farmerPursuer.y = 472;
-    game.farmerPursuer.spawnGraceTimer = 0;
+    // 2. Left: Farmer Barnaby ~2.6m Behind in 100% Clear View + Crimson Sight Cone!
+    game.farmerPursuer.x = heroX - 196;
+    game.farmerPursuer.y = 466;
+    game.farmerPursuer.vx = 95;
+    game.farmerPursuer.vy = 0;
+    game.farmerPursuer.spawnGraceTimer = 0.35;
     game.farmerPursuer.state = 'cornering';
+    game.farmerPursuer.alertMeter = 98;
+    game.farmerPursuer.sightConeLocked = true;
+    game.farmerPursuer.lungesEvadedCount = 1;
     game.farmerPursuer.equippedTool = 'catcher_net';
-    game.farmerPursuer.lungeTimer = 0.22;
+    game.farmerPursuer.offhandCarvingKnife = true;
+    game.farmerPursuer.lungeTimer = 0;
+    game.farmerPursuer.lungeCooldownTimer = 2.2;
     game.farmerPursuer.knifeThrowCooldown = 3.5;
-    game.farmerPursuer.facingAngle = 0.02;
+    game.farmerPursuer.facingAngle = -0.04;
     game.farmerPursuer.barkCooldown = 2.8;
-    game.farmerPursuer.speechBubbleText = 'PREHEAT TO 425°F! SHUT THE GATE!';
+    game.farmerPursuer.speechBubbleText = 'PREHEAT TO 425°F! CORNER HIM!';
     game.farmerPursuer.speechBubbleTimer = 5.0;
 
-    game.farmHound.summonHoundNearFarmer(3685, 562);
-    game.farmHound.x = 3695;
-    game.farmHound.y = 568;
-    game.farmHound.speechBubbleText = 'ARF! WARM FEATHERS AHEAD!';
-    game.farmHound.speechBubbleTimer = 4.0;
+    game.farmHound.summonHoundNearFarmer(heroX - 242, 530);
+    game.farmHound.x = heroX - 238;
+    game.farmHound.y = 532;
+    game.farmHound.vx = 90;
+    game.farmHound.speechBubbleText = '';
+    game.farmHound.speechBubbleTimer = 0;
 
     game.hazardDirector.periodicKnifeTimer = 3.5;
     game.hazardDirector.periodicAerialKnifeTimer = 3.5;
     game.hazardDirector.spinningKnives = [];
     game.hazardDirector.aerialFallingKnives = [];
 
-    // Prominent Blazing 425°F Cast-Iron Roasting Oven with swung-open door roaring right behind!
+    // 3. Center-Right: Blazing 425°F Cast-Iron Roasting Oven Open-Door Roaring Ahead of Turkey!
     if (game.stageWorld.roastingOvens.length > 0) {
       const mainOven = game.stageWorld.roastingOvens[0];
-      mainOven.x = 3972;
-      mainOven.y = 216;
+      mainOven.x = heroX + 94;
+      mainOven.y = 298;
       mainOven.onTopWall = true;
       mainOven.isFreestandingIsland = true;
-      mainOven.mouthX = 3982;
-      mainOven.mouthY = 244;
-      mainOven.aimAngle = Math.PI * 0.48;
+      mainOven.mouthX = heroX + 96;
+      mainOven.mouthY = 326;
+      mainOven.aimAngle = Math.PI * 0.5;
       mainOven.phase = 'blasting';
       mainOven.phaseTimer = 1.25;
       mainOven.doorOpenProgress = 1;
@@ -349,51 +365,47 @@ export function applyLiveEngineScenePreset(game, presetName, options = {}) {
       mainOven.thermometerTempF = 455;
       mainOven.grazedThisCycle = true;
     }
-    if (game.stageWorld.roastingOvens.length > 1) {
-      const wallOven = game.stageWorld.roastingOvens[1];
-      wallOven.x = 4345;
-      wallOven.y = STORYBOOK_CANVAS_DIMENSIONS.laneTopY + 2;
-      wallOven.onTopWall = true;
-      wallOven.isFreestandingIsland = false;
-      wallOven.mouthX = 4345;
-      wallOven.mouthY = wallOven.y + 28;
-      wallOven.aimAngle = Math.PI * 0.5;
-      wallOven.phase = 'blasting';
-      wallOven.phaseTimer = 1.1;
-      wallOven.doorOpenProgress = 1;
-      wallOven.rackSlideProgress = 1;
-      wallOven.thermometerTempF = 445;
-      wallOven.grazedThisCycle = true;
-    }
 
-    // Gleaming Spinning Horizontal Carving Knife (cleanly beside flapping wings!) + Aerial Plunging Knife!
-    const thrownKnife = game.hazardDirector.spawnSpinningCarvingKnife(4420, 392, 4125, 468, 0.92);
+    // 4. Right: Gleaming Spinning Horizontal Carving Knife + White Slash Trail Hurtling Toward Turkey!
+    const thrownKnife = game.hazardDirector.spawnSpinningCarvingKnife(
+      heroX + 245,
+      416,
+      heroX + 10,
+      438,
+      0.55,
+    );
     thrownKnife.telegraphTimer = 0;
     thrownKnife.grazedByHero = true;
-    thrownKnife.x = 4282;
-    thrownKnife.y = 432;
+    thrownKnife.x = heroX + 174;
+    thrownKnife.y = 424;
     thrownKnife.slashTrailPoints = [
-      { x: 4362, y: 408, rot: 2.1, alpha: 0.48 },
-      { x: 4336, y: 416, rot: 2.45, alpha: 0.7 },
-      { x: 4309, y: 424, rot: 2.8, alpha: 0.88 },
-      { x: 4282, y: 432, rot: 3.12, alpha: 0.99 },
+      { x: heroX + 222, y: 416, rot: 2.1, alpha: 0.48 },
+      { x: heroX + 206, y: 419, rot: 2.45, alpha: 0.7 },
+      { x: heroX + 190, y: 421, rot: 2.8, alpha: 0.88 },
+      { x: heroX + 174, y: 424, rot: 3.12, alpha: 0.99 },
     ];
 
-    const dropKnife = game.hazardDirector.spawnAerialFallingCarvingKnife(4255, 588, 1.0);
-    dropKnife.timer = 0.76;
-    dropKnife.altitudeZ = 115;
+    // Second Aerial Plunging Carving Knife with Crimson Target Shadow!
+    const dropKnife = game.hazardDirector.spawnAerialFallingCarvingKnife(heroX + 162, 542, 1.0);
+    dropKnife.timer = 0.64;
+    dropKnife.altitudeZ = 116;
 
-    game.cameraScrollX = clampScalar(
-      game.turkeyHero.x - STORYBOOK_CANVAS_DIMENSIONS.width * 0.40,
+    game.cameraZoom = 1.72;
+    game.cameraFocusX = heroX + 4;
+    game.cameraFocusY = 412;
+    game.cameraScrollX = Math.max(
       0,
-      game.stageWorld.worldWidthPx - STORYBOOK_CANVAS_DIMENSIONS.width,
+      game.cameraFocusX - (STORYBOOK_CANVAS_DIMENSIONS.anchorScreenX || 640) / game.cameraZoom,
     );
-    game.stepFixedSimulationTick(STORYBOOK_CANVAS_DIMENSIONS.fixedStepSeconds);
 
-    // Emit single crisp Close Shave! slow-mo burst & floating banner cleanly ABOVE the Turkey!
-    game.vfxSystem.emitBurstingPlumageFeathers(4075, 474, 16, 1.05);
-    game.vfxSystem.emitCloseShaveSlowMoBurst(4095, 450);
-    game.vfxSystem.spawnFloatingScorePopup(4135, 324, 'CLOSE SHAVE! +250', '#fde047', true);
+    // Emit crisp Close Shave! x4 slow-mo burst & floating banner cleanly above the leaping Turkey!
+    game.vfxSystem.emitBurstingPlumageFeathers(heroX - 28, 444, 14, 1.0);
+    game.vfxSystem.emitCloseShaveSlowMoBurst(heroX - 6, 428);
+    game.vfxSystem.spawnFloatingScorePopup(heroX - 18, 326, 'CLOSE SHAVE! x4 +250', '#fde047', true);
+
+    game.ui.syncTopHarvestHudTelemetry(
+      game.buildLiveHudTelemetryPayload(184, false),
+    );
     return;
   }
 
@@ -417,27 +429,30 @@ export function applyLiveEngineScenePreset(game, presetName, options = {}) {
       game.completedActsDistanceMeters = 455;
     }
 
-    game.score = escaped ? 16450 : 8420;
+    game.score = escaped ? 21480 : 9420;
     game.actsCleared = escaped ? 4 : 2;
+    game.closeShaveStreak = escaped ? 5 : 2;
     game.closeCallGrazes = escaped ? 12 : 6;
     game.farmerTrips = escaped ? 2 : 1;
     game.cornCollectedThisRun = escaped ? 86 : 38;
     game.acornsCollectedThisRun = escaped ? 4 : 2;
     game.decoysUsedCount = 4;
     game.decoysLuredCount = 3;
+    game.coverSpotsUsedCount = 3;
+    game.farmerPursuer.lungesEvadedCount = 2;
     game.hazardDirector.dodgedHazardCount = escaped ? 26 : 14;
 
-    game.turkeyHero.x = escaped ? game.stageWorld.exitGateX : 860;
+    game.turkeyHero.x = escaped ? game.stageWorld.exitGateX + 24 : 860;
+    game.turkeyHero.y = 420;
     game.turkeyHero.lives = escaped ? 3 : 0;
     game.turkeyHero.hasCastIronTailShield = escaped;
-    game.farmerPursuer.x = 740;
+    game.farmerPursuer.x = escaped ? game.stageWorld.exitGateX - 180 : 740;
+    game.farmerPursuer.y = 430;
     game.farmerPursuer.state = 'sighted';
 
-    game.cameraScrollX = clampScalar(
-      game.turkeyHero.x - STORYBOOK_CANVAS_DIMENSIONS.width * 0.36,
-      0,
-      game.stageWorld.worldWidthPx - STORYBOOK_CANVAS_DIMENSIONS.width,
-    );
+    game.cameraZoom = 1.72;
+    game.cameraFocusX = game.turkeyHero.x - 40;
+    game.cameraFocusY = 400;
 
     game.concludeRunWithOutcome(escaped);
   }

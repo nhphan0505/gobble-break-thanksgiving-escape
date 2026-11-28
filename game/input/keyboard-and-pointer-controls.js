@@ -326,10 +326,22 @@ export class KeyboardAndPointerControls {
     return null;
   }
 
-  computeWorldPointerPosition(cameraScrollX) {
+  computeWorldPointerPosition(cameraFocusX, cameraFocusY = null, cameraZoom = 1) {
+    if (cameraFocusY === null || cameraFocusY === undefined) {
+      return {
+        worldX: this.pointerCanvasX + cameraFocusX,
+        worldY: this.pointerCanvasY,
+        screenX: this.pointerCanvasX,
+        screenY: this.pointerCanvasY,
+        active: this.pointerActive,
+      };
+    }
+    const anchorX = STORYBOOK_CANVAS_DIMENSIONS.anchorScreenX || 640;
+    const anchorY = STORYBOOK_CANVAS_DIMENSIONS.anchorScreenY || 398;
+    const zoom = cameraZoom > 0 ? cameraZoom : 1;
     return {
-      worldX: this.pointerCanvasX + cameraScrollX,
-      worldY: this.pointerCanvasY,
+      worldX: (this.pointerCanvasX - anchorX) / zoom + cameraFocusX,
+      worldY: (this.pointerCanvasY - anchorY) / zoom + cameraFocusY,
       screenX: this.pointerCanvasX,
       screenY: this.pointerCanvasY,
       active: this.pointerActive,

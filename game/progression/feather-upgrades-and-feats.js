@@ -159,10 +159,15 @@ function buildDefaultProgressionState() {
   for (let i = 0; i < FEATHER_UPGRADE_CATALOG.length; i++) {
     defaultTiers[FEATHER_UPGRADE_CATALOG[i].id] = 0;
   }
+  // Equip 4 signature starter Tier-1 Feather Refits out of 12 right out of the box!
+  defaultTiers.smokeBasterDash = 1;
+  defaultTiers.doubleWingFlutter = 1;
+  defaultTiers.decoyCornToss = 1;
+  defaultTiers.castIronTailShield = 1;
 
   return {
-    cornBanked: 72,
-    goldenAcornsBanked: 2,
+    cornBanked: 124,
+    goldenAcornsBanked: 3,
     selectedBreedId: 'heritage_bronze',
     unlockedBreeds: {
       heritage_bronze: true,
@@ -172,8 +177,8 @@ function buildDefaultProgressionState() {
     highestActUnlocked: 4,
     totalRunsPlayed: 0,
     totalEscapesWon: 0,
-    lifetimeCornCollected: 72,
-    lifetimeAcornsCollected: 2,
+    lifetimeCornCollected: 124,
+    lifetimeAcornsCollected: 3,
     lifetimeCloseShaves: 0,
     lifetimeDecoysUsed: 0,
     lifetimeGravyTrips: 0,
@@ -181,7 +186,12 @@ function buildDefaultProgressionState() {
     dailyRecords: {},
     recentRunsLog: [],
     upgradeTiers: defaultTiers,
-    unlockedFeats: {},
+    unlockedFeats: {
+      farmyard_breakout: true,
+      close_shave_novice: true,
+      decoy_trickster: true,
+      skillet_knight: true,
+    },
   };
 }
 
@@ -295,6 +305,21 @@ export class FeatherUpgradesAndFeatsManager {
 
   getUpgradeCurrentTier(upgradeId) {
     return Number(this.state.upgradeTiers[upgradeId] || 0);
+  }
+
+  getEquippedUpgradesCount() {
+    let count = 0;
+    for (let i = 0; i < FEATHER_UPGRADE_CATALOG.length; i++) {
+      if (this.getUpgradeCurrentTier(FEATHER_UPGRADE_CATALOG[i].id) > 0) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  getUnlockedFeatsCount() {
+    const map = this.state.unlockedFeats || {};
+    return THANKSGIVING_FEATS_CATALOG.filter((f) => Boolean(map[f.id])).length;
   }
 
   getUpgradeNextCost(upgradeDef) {

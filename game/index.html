@@ -11,7 +11,7 @@
   <div id="storybook-viewport" class="storybook-viewport" data-screen="title">
     <canvas id="thanksgiving-escape-canvas" width="1280" height="800" aria-label="Gobble Break 2.5D Thanksgiving Escape Arena"></canvas>
 
-    <!-- TOP IN-GAME HUD BAR -->
+    <!-- 1. TOP TACTICAL HEADER BAR -->
     <header id="hud-top-bar" class="hud-top-bar is-hidden" aria-label="Thanksgiving Escape Telemetry">
       <div class="hud-stage-cluster">
         <div class="hud-maple-crest" aria-hidden="true">
@@ -20,66 +20,55 @@
           </svg>
         </div>
         <div class="hud-stage-titles">
-          <span id="hud-stage-kicker" class="hud-kicker">ACT I OF IV • SPRINT TO FREEDOM</span>
-          <h2 id="hud-stage-name" class="hud-stage-heading">STAGE 1: PUMPKIN FARMYARD</h2>
+          <h2 id="hud-stage-name" class="hud-stage-heading">ACT 3/4 · THE BLAZING KITCHEN</h2>
+          <span id="hud-stage-kicker" class="hud-win-lose-ribbon">
+            <strong class="win-tag">WIN:</strong> Escape to Sanctuary Woods · <strong class="lose-tag">LOSE:</strong> Caught or Roasted
+          </span>
         </div>
       </div>
 
-      <div class="hud-metrics-cluster">
+      <div class="hud-distance-hero-plaque">
+        <div class="hud-distance-top">
+          <span class="hud-kicker">ESCAPE DISTANCE</span>
+          <strong id="hud-distance-value" class="hud-distance-big tabular-nums">184m / 275m</strong>
+        </div>
+        <div class="hud-meter-track hud-meter-track-thick">
+          <div id="hud-distance-fill" class="hud-meter-fill hud-meter-fill-distance" style="width: 67%"></div>
+        </div>
+      </div>
+
+      <div class="hud-score-shave-cluster">
         <div class="hud-stat-block">
-          <span class="hud-kicker">SCORE</span>
+          <span class="hud-kicker">HARVEST SCORE</span>
           <div class="hud-score-row">
-            <strong id="hud-score-value" class="hud-score-value tabular-nums">0</strong>
-            <span id="hud-combo-pill" class="hud-combo-pill is-hidden">x1.0</span>
+            <strong id="hud-score-value" class="hud-score-value tabular-nums">18,450</strong>
+            <span id="hud-combo-pill" class="hud-combo-pill is-hidden">x3.50</span>
           </div>
         </div>
 
-        <div class="hud-distance-block">
-          <div class="hud-meter-labels">
-            <span class="hud-kicker">DISTANCE</span>
-            <span id="hud-distance-value" class="hud-meter-readout tabular-nums">0m / 210m</span>
-          </div>
-          <div class="hud-meter-track">
-            <div id="hud-distance-fill" class="hud-meter-fill hud-meter-fill-distance" style="width: 0%"></div>
-          </div>
+        <div id="hud-shave-streak-badge" class="hud-shave-streak-badge is-active">
+          <span class="shave-spark">⚡</span>
+          <strong id="hud-shave-streak-text" class="tabular-nums">CLOSE SHAVE! x4</strong>
         </div>
+      </div>
 
+      <div class="hud-right-cluster">
         <div class="hud-lives-block">
-          <span class="hud-kicker">LIVES</span>
+          <span class="hud-kicker">LIVES &amp; TAIL</span>
           <div class="hud-lives-row">
             <div id="hud-lives-feathers" class="hud-lives-feathers" role="img" aria-label="Remaining Turkey Lives"></div>
-            <span id="hud-shield-chip" class="hud-shield-chip is-hidden" title="Cast-Iron Tail Shield Ready">🍳</span>
-          </div>
-        </div>
-
-        <div class="hud-stamina-block">
-          <div class="hud-meter-labels">
-            <span class="hud-kicker">FLUTTER WING</span>
-            <span id="hud-stamina-value" class="hud-meter-readout tabular-nums">100%</span>
-          </div>
-          <div class="hud-meter-track">
-            <div id="hud-stamina-fill" class="hud-meter-fill hud-meter-fill-stamina" style="width: 100%"></div>
+            <span id="hud-shield-chip" class="hud-shield-chip" title="Cast-Iron Tail Shield Ready">🍳</span>
           </div>
         </div>
 
         <div class="hud-pouch-block">
           <div class="hud-pouch-pill" title="Harvest Corn &amp; Golden Acorns collected">
-            <span>🌽 <strong id="hud-corn-value" class="tabular-nums">0</strong></span>
-            <span class="pouch-sep">•</span>
-            <span>🌰 <strong id="hud-acorn-value" class="tabular-nums">0</strong></span>
+            <span>🌽 <strong id="hud-corn-value" class="tabular-nums">61</strong></span>
+            <span class="pouch-sep">·</span>
+            <span>🌰 <strong id="hud-acorn-value" class="tabular-nums">3</strong></span>
           </div>
-          <div id="hud-decoy-chip" class="hud-decoy-chip is-ready" title="Gobble Decoy (Right-Click / E)">
+          <div id="hud-decoy-chip" class="hud-decoy-chip is-ready" title="Corn Decoy (Right-Click / E)">
             📯 DECOY [E] READY
-          </div>
-        </div>
-      </div>
-
-      <div class="hud-right-cluster">
-        <div id="hud-farmer-alert" class="hud-farmer-alert alert-patrol" data-alert="patrol">
-          <span class="hud-alert-dot" aria-hidden="true"></span>
-          <div class="hud-alert-copy">
-            <span class="hud-kicker">FARMER ALERT</span>
-            <strong id="hud-farmer-state-text">PATROL • CALM</strong>
           </div>
         </div>
 
@@ -91,6 +80,104 @@
         </button>
       </div>
     </header>
+
+    <!-- 2. LEFT TACTICAL RAIL: ESCAPE GOALS & LIVE MINI-MAP -->
+    <aside id="hud-left-rail" class="hud-side-rail hud-left-rail is-hidden" aria-label="Escape Goals and Mini-Map">
+      <section class="tactical-oak-card">
+        <div class="tactical-card-header">
+          <span class="tactical-card-title">📋 ESCAPE GOALS</span>
+          <span id="hud-goals-done-pill" class="tactical-pill-amber tabular-nums">2/4 ✓</span>
+        </div>
+        <ul id="hud-stage-goals-list" class="tactical-goals-list"></ul>
+      </section>
+
+      <section class="tactical-oak-card tactical-minimap-card">
+        <div class="tactical-card-header">
+          <span class="tactical-card-title">🧭 ROUTE MINI-MAP</span>
+          <span id="hud-minimap-act-pill" class="tactical-pill-amber">ACT 3/4</span>
+        </div>
+        <div class="minimap-canvas-frame">
+          <canvas id="hud-minimap-canvas" width="188" height="86" aria-label="Live Escape Corridor Mini-Map"></canvas>
+          <div class="minimap-legend-row">
+            <span><i class="legend-dot dot-turkey"></i>Turkey</span>
+            <span><i class="legend-dot dot-farmer"></i>Farmer</span>
+            <span><i class="legend-dot dot-oven"></i>425°F</span>
+            <span><i class="legend-dot dot-exit"></i>Exit</span>
+          </div>
+        </div>
+        <div id="hud-route-mini-strip" class="hud-route-mini-strip"></div>
+      </section>
+    </aside>
+
+    <!-- 3. RIGHT TACTICAL RAIL: FEATHER REFITS & PURSUIT RADAR -->
+    <aside id="hud-right-rail" class="hud-side-rail hud-right-rail is-hidden" aria-label="Feather Refits and Pursuit Status">
+      <section class="tactical-oak-card">
+        <div class="tactical-card-header">
+          <span class="tactical-card-title">🪶 FEATHER REFITS</span>
+          <span id="hud-refits-count-pill" class="tactical-pill-amber tabular-nums">EQUIPPED 4/12</span>
+        </div>
+        <div id="hud-active-refits-list" class="tactical-refits-list"></div>
+        <div id="hud-extra-refits-strip" class="tactical-extra-refits is-hidden"></div>
+      </section>
+
+      <section id="hud-farmer-alert" class="tactical-oak-card tactical-radar-card alert-cornering" data-alert="cornering">
+        <div class="tactical-card-header">
+          <span class="tactical-card-title">🎯 PURSUIT RADAR</span>
+          <span class="hud-alert-dot" aria-hidden="true"></span>
+        </div>
+        <div id="hud-farmer-state-text" class="radar-state-banner">STATE: CORNERING!</div>
+        <div id="hud-radar-distance-line" class="radar-distance-readout tabular-nums">2.8m BEHIND · SIGHT CONE LOCKED</div>
+
+        <div class="radar-meter-block">
+          <div class="radar-meter-labels">
+            <span>BARNABY ALERT</span>
+            <strong id="hud-radar-alert-pct" class="tabular-nums">98%</strong>
+          </div>
+          <div class="hud-meter-track">
+            <div id="hud-radar-alert-fill" class="hud-meter-fill hud-meter-fill-danger" style="width: 98%"></div>
+          </div>
+        </div>
+
+        <div class="radar-chips-stack">
+          <div id="hud-radar-tool-chip" class="radar-sub-chip">🔪 NET + CARVING KNIFE</div>
+          <div id="hud-radar-hound-chip" class="radar-sub-chip">🐕 BISCUIT: SNIFFING TRAIL!</div>
+        </div>
+
+        <!-- Preserve hidden legacy stamina hooks cleanly -->
+        <div class="is-hidden">
+          <span id="hud-stamina-value">100%</span>
+          <div id="hud-stamina-fill" style="width: 100%"></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 4. BOTTOM TACTICAL BAR: HAND-DRAWN AVATAR CALLOUT + FULL KEYBIND BAR -->
+    <footer id="hud-bottom-bar" class="hud-bottom-bar is-hidden" aria-label="Character Callout and Controls Bar">
+      <div class="hud-callout-strip">
+        <div class="hud-callout-primary">
+          <div id="hud-callout-avatar" class="hud-callout-avatar" aria-hidden="true"></div>
+          <div class="hud-callout-copy">
+            <span id="hud-callout-speaker" class="hud-callout-speaker">FARMER BARNABY · CORNERING!</span>
+            <strong id="hud-callout-text" class="hud-callout-quote">“PREHEAT TO 425°F! SHUT THE KITCHEN GATE!”</strong>
+          </div>
+        </div>
+        <div id="hud-callout-reply" class="hud-callout-reply">
+          <span class="reply-turkey-tag">🦃 TURKEY:</span>
+          <strong id="hud-callout-reply-text">“NOT TODAY, GRAVY BOAT!”</strong>
+        </div>
+      </div>
+
+      <div class="hud-keybind-bar">
+        <div class="keybind-pill"><kbd>[WASD/ARROWS]</kbd><span>MOVE</span></div>
+        <div class="keybind-pill"><kbd>[MOUSE]</kbd><span>AIM DASH</span></div>
+        <div class="keybind-pill"><kbd>[SPACE]</kbd><span>FLUTTER JUMP</span></div>
+        <div class="keybind-pill"><kbd>[SHIFT]</kbd><span>BASTER DASH</span></div>
+        <div class="keybind-pill"><kbd>[E]</kbd><span>TOSS DECOY</span></div>
+        <div class="keybind-pill"><kbd>[C]</kbd><span>HIDE</span></div>
+        <div class="keybind-pill"><kbd>[P]</kbd><span>PAUSE</span></div>
+        <div class="keybind-pill"><kbd>[M]</kbd><span>MUTE</span></div>
+      </div>
+    </footer>
 
     <!-- STAGE TRANSITION BANNER WITH 4-STOP ESCAPE ROUTE MAP -->
     <div id="stage-banner-toast" class="stage-banner-toast is-hidden" aria-live="polite">
@@ -105,25 +192,26 @@
       </div>
     </div>
 
-    <!-- TITLE SCREEN OVERLAY -->
-    <section id="title-screen-overlay" class="screen-overlay title-screen-layout" aria-label="Title Screen">
+    <!-- TITLE SCREEN OVERLAY WITH INTEGRATED STAGE SELECT & ROOST LOADOUT WORKSHOP -->
+    <section id="title-screen-overlay" class="screen-overlay title-screen-layout" aria-label="Title Screen and Loadout">
       <div class="title-top-strip">
         <div class="title-left-badges">
           <div class="edition-pill">
             <span class="edition-dot"></span>
-            <span>HARVEST CHAMPIONSHIP EDITION • 4-ACT ESCAPE</span>
+            <span>HARVEST CHAMPIONSHIP EDITION · 4-ACT CAMPAIGN · 12 REFITS · 16 FEATS</span>
           </div>
-          <button id="btn-quick-breed-badge" class="breed-active-pill" type="button" title="Switch or Unlock Turkey Breeds">
+          <button id="btn-quick-breed-badge" class="breed-active-pill" type="button" title="Switch or Unlock 4 Turkey Breeds">
             <span id="title-breed-icon">🦃</span>
             <span id="title-breed-name">CLUCK NORRIS</span>
+            <span class="breed-pill-tag">4 BREEDS</span>
           </button>
         </div>
 
         <div class="title-top-actions">
           <div class="feather-bank-pill" title="Harvest Corn &amp; Golden Acorns banked for Roost Upgrades">
-            <span>🌽 <strong id="title-corn-bank" class="tabular-nums">72</strong></span>
-            <span class="pouch-sep">•</span>
-            <span>🌰 <strong id="title-acorn-bank" class="tabular-nums">2</strong></span>
+            <span>🌽 <strong id="title-corn-bank" class="tabular-nums">124</strong></span>
+            <span class="pouch-sep">·</span>
+            <span>🌰 <strong id="title-acorn-bank" class="tabular-nums">3</strong></span>
           </div>
           <button id="title-sound-toggle" class="wood-pill-button" type="button">
             <span class="wood-pill-inner">
@@ -134,63 +222,98 @@
         </div>
       </div>
 
-      <div class="title-hero-column">
-        <div class="storybook-title-emblem">
-          <div class="storybook-emblem-parchment">
-            <div class="emblem-eyebrow">
+      <div class="title-main-columns">
+        <!-- LEFT COLUMN: EMBLEM + PRIMARY PLAY CTAS -->
+        <div class="title-hero-column">
+          <div class="storybook-title-emblem">
+            <div class="storybook-emblem-parchment">
+              <div class="emblem-eyebrow">
+                <span class="amber-pip"></span>
+                <span>THANKSGIVING STEALTH-ACTION ESCAPE</span>
+                <span class="amber-pip"></span>
+              </div>
+              <h1 class="storybook-main-logo">GOBBLE<br />BREAK</h1>
+            </div>
+            <div class="storybook-crimson-ribbon">
               <span class="amber-pip"></span>
-              <span>THANKSGIVING STEALTH-ACTION RUNNER</span>
+              <span>THE GREAT THANKSGIVING ESCAPE</span>
               <span class="amber-pip"></span>
             </div>
-            <h1 class="storybook-main-logo">GOBBLE<br />BREAK</h1>
           </div>
-          <div class="storybook-crimson-ribbon">
-            <span class="amber-pip"></span>
-            <span>THE GREAT THANKSGIVING ESCAPE</span>
-            <span class="amber-pip"></span>
-          </div>
-        </div>
 
-        <p class="title-story-blurb">
-          Outwit <strong>Farmer Barnaby &amp; Biscuit</strong>, shave past <strong>425°F Roasting Ovens</strong> &amp; gleaming <strong>Carving Knives</strong> for slow-mo refills, and sprint from the Farmyard to <strong>Freedom Woods</strong>!
-        </p>
+          <p class="title-story-blurb">
+            Outwit <strong>Farmer Barnaby &amp; Biscuit</strong>, shave past <strong>425°F Roasting Ovens</strong> &amp; <strong>Carving Knives</strong> for slow-mo refills, and escape across <strong>4 Acts</strong> to <strong>Sanctuary Woods</strong>!
+          </p>
 
-        <div class="title-cta-stack">
-          <button id="btn-play-campaign" class="cta-wood-button cta-primary-pumpkin" type="button">
-            <span class="cta-wood-face">
-              <span class="cta-main-label">▶ PLAY ESCAPE</span>
-              <span id="btn-play-subtag" class="cta-sub-chip">START ACT I</span>
-            </span>
-          </button>
-
-          <button id="btn-play-daily-seed" class="cta-wood-button cta-daily-amber" type="button">
-            <span class="cta-wood-face">
-              <span class="cta-daily-label">📅 DAILY SEED RUN</span>
-              <span id="daily-seed-chip" class="cta-sub-chip">SEED HRV-2026</span>
-            </span>
-          </button>
-
-          <div class="title-tertiary-row">
-            <button id="btn-open-stages" class="cta-wood-button cta-secondary-parchment" type="button">
-              <span class="cta-wood-face"><span>🗺 STAGES</span></span>
+          <div class="title-cta-stack">
+            <button id="btn-play-campaign" class="cta-wood-button cta-primary-pumpkin" type="button">
+              <span class="cta-wood-face">
+                <span class="cta-main-label">▶ PLAY ESCAPE</span>
+                <span id="btn-play-subtag" class="cta-sub-chip">START ACT I</span>
+              </span>
             </button>
-            <button id="btn-open-upgrades" class="cta-wood-button cta-secondary-parchment" type="button">
-              <span class="cta-wood-face"><span>🪶 UPGRADES</span></span>
+
+            <button id="btn-play-daily-seed" class="cta-wood-button cta-daily-amber" type="button">
+              <span class="cta-wood-face">
+                <span class="cta-daily-label">📅 DAILY SEED RUN</span>
+                <span id="daily-seed-chip" class="cta-sub-chip">SEED HRV-2026</span>
+              </span>
             </button>
-            <button id="btn-open-journal" class="cta-wood-button cta-secondary-parchment" type="button">
-              <span class="cta-wood-face"><span>📖 16 FEATS</span></span>
-            </button>
+
+            <div class="title-tertiary-row">
+              <button id="btn-open-stages" class="cta-wood-button cta-secondary-parchment" type="button">
+                <span class="cta-wood-face"><span>🗺 4 ACTS</span></span>
+              </button>
+              <button id="btn-open-upgrades" class="cta-wood-button cta-secondary-parchment" type="button">
+                <span class="cta-wood-face"><span>🪶 12 REFITS</span></span>
+              </button>
+              <button id="btn-open-journal" class="cta-wood-button cta-secondary-parchment" type="button">
+                <span class="cta-wood-face"><span>🏆 16 FEATS</span></span>
+              </button>
+            </div>
           </div>
         </div>
+
+        <!-- RIGHT COLUMN: INTEGRATED STAGE SELECTOR & FEATHER WORKSHOP DOCK -->
+        <aside id="title-loadout-dock" class="title-loadout-dock" aria-label="Campaign Act Select and Feather Refit Workshop">
+          <div class="dock-section-block">
+            <div class="dock-header-row">
+              <span class="dock-title">🗺 SELECT ESCAPE ACT (4 STAGES)</span>
+              <span class="dock-pill">1,020m ROUTE</span>
+            </div>
+            <div id="title-acts-quick-grid" class="title-acts-quick-grid"></div>
+          </div>
+
+          <div class="dock-section-block">
+            <div class="dock-header-row">
+              <span class="dock-title">🪶 FEATHER WORKSHOP</span>
+              <button id="btn-dock-open-shop" class="dock-link-btn" type="button">12 UPGRADES ➔</button>
+            </div>
+            <div id="title-upgrades-preview-grid" class="title-upgrades-preview-grid"></div>
+          </div>
+
+          <div class="dock-section-block dock-feats-block">
+            <div class="dock-header-row">
+              <span class="dock-title">🏆 ESCAPE FEATS LOG</span>
+              <button id="btn-dock-open-feats" class="dock-link-btn" type="button" id="title-feats-count-btn">
+                <span id="title-feats-summary-label">4 / 16 FEATS ➔</span>
+              </button>
+            </div>
+            <div id="title-feats-preview-row" class="title-feats-preview-row"></div>
+          </div>
+        </aside>
       </div>
 
       <div class="title-controls-footer">
-        <div class="controls-parchment-bar">
-          <div class="control-item"><kbd class="storybook-keycap">WASD / ARROWS</kbd><span>8-Way Move</span></div>
-          <div class="control-item"><kbd class="storybook-keycap">SPACE</kbd><span>Flutter Jump</span></div>
-          <div class="control-item"><kbd class="storybook-keycap">SHIFT / L-CLICK</kbd><span>Feather Dash</span></div>
-          <div class="control-item"><kbd class="storybook-keycap">R-CLICK / E</kbd><span>Gobble Decoy</span></div>
-          <div class="control-item"><kbd class="storybook-keycap">C</kbd><span>Hide in Pot &amp; Hay</span></div>
+        <div class="hud-keybind-bar title-keybind-bar">
+          <div class="keybind-pill"><kbd>[WASD/ARROWS]</kbd><span>MOVE</span></div>
+          <div class="keybind-pill"><kbd>[MOUSE]</kbd><span>AIM DASH</span></div>
+          <div class="keybind-pill"><kbd>[SPACE]</kbd><span>FLUTTER JUMP</span></div>
+          <div class="keybind-pill"><kbd>[SHIFT]</kbd><span>BASTER DASH</span></div>
+          <div class="keybind-pill"><kbd>[E]</kbd><span>TOSS DECOY</span></div>
+          <div class="keybind-pill"><kbd>[C]</kbd><span>HIDE</span></div>
+          <div class="keybind-pill"><kbd>[P]</kbd><span>PAUSE</span></div>
+          <div class="keybind-pill"><kbd>[M]</kbd><span>MUTE</span></div>
         </div>
       </div>
     </section>
@@ -226,13 +349,13 @@
         <div class="parchment-modal-body">
           <div class="modal-header-row">
             <div>
-              <span class="modal-eyebrow">ROOST UPGRADE WORKSHOP • 4 BREEDS &amp; 12 TACTICAL SKILLS</span>
+              <span class="modal-eyebrow">ROOST UPGRADE WORKSHOP · 4 BREEDS &amp; 12 TACTICAL REFITS</span>
               <h2 class="modal-display-title">ROOST UPGRADE SHOP</h2>
             </div>
             <div class="modal-header-right">
               <div class="workshop-plume-balance">
                 <span>🌽 <strong id="workshop-corn-count" class="tabular-nums">0</strong> CORN</span>
-                <span class="pouch-sep">•</span>
+                <span class="pouch-sep">·</span>
                 <span>🌰 <strong id="workshop-acorn-count" class="tabular-nums">0</strong> ACORNS</span>
               </div>
               <button id="btn-close-upgrades" class="parchment-close-btn" type="button">✕ BACK</button>
@@ -258,7 +381,7 @@
         <div class="parchment-modal-body">
           <div class="modal-header-row">
             <div>
-              <span class="modal-eyebrow">SANCTUARY LOGBOOK • CAREER STATS, ALMANAC &amp; 16 FEATS</span>
+              <span class="modal-eyebrow">SANCTUARY LOGBOOK · CAREER STATS, ALMANAC &amp; 16 FEATS</span>
               <h2 class="modal-display-title">JOURNEY JOURNAL &amp; ESCAPE FEATS</h2>
             </div>
             <button id="btn-close-journal" class="parchment-close-btn" type="button">✕ BACK</button>
@@ -320,7 +443,7 @@
           <div class="end-wreath-header">
             <div id="end-stars-row" class="end-stars-row" aria-hidden="true">🌾 ★ ★ ★ 🌾</div>
             <h2 id="end-headline-stamp" class="end-headline-stamp">ESCAPED!</h2>
-            <p id="end-subtitle-line" class="end-subtitle-line">THE THANKSGIVING ROAST HAS BEEN DENIED — FREEDOM WOODS REACHED!</p>
+            <p id="end-subtitle-line" class="end-subtitle-line">THE THANKSGIVING ROAST HAS BEEN DENIED — SANCTUARY WOODS REACHED!</p>
           </div>
 
           <!-- 4-STOP ESCAPE ROUTE PROGRESS BAR -->
@@ -336,6 +459,9 @@
             </div>
             <div id="end-highlight-tag" class="end-highlight-tag">+3,800 FREEDOM BONUS</div>
           </div>
+
+          <!-- DETAILED STAGE & CAMPAIGN OBJECTIVES BREAKDOWN -->
+          <div id="end-objectives-checklist" class="end-objectives-checklist"></div>
 
           <div class="end-stats-grid">
             <div class="end-stat-card">
@@ -373,12 +499,12 @@
               <span class="cta-wood-face"><span>🪶 ROOST SHOP</span></span>
             </button>
             <button id="btn-end-journal" class="cta-wood-button cta-secondary-parchment" type="button">
-              <span class="cta-wood-face"><span>📖 FEATS</span></span>
+              <span class="cta-wood-face"><span>🏆 FEATS</span></span>
             </button>
           </div>
 
           <div class="end-hotkey-hint">
-            PRESS <kbd class="storybook-keycap">SPACE</kbd> OR <kbd class="storybook-keycap">R</kbd> TO RESTART IMMEDIATELY • <kbd class="storybook-keycap">ESC</kbd> TITLE MENU
+            PRESS <kbd class="storybook-keycap">SPACE</kbd> OR <kbd class="storybook-keycap">R</kbd> TO RESTART IMMEDIATELY · <kbd class="storybook-keycap">ESC</kbd> TITLE MENU
           </div>
         </div>
       </div>

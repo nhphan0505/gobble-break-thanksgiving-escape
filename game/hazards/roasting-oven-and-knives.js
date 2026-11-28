@@ -253,7 +253,7 @@ export class ThanksgivingHazardDirector {
       this.periodicAerialKnifeTimer = baseInterval * this.rng.nextRange(0.85, 1.18);
 
       const dropX = clampScalar(
-        Math.max(cameraScrollX + 240, turkeyHero.x + Math.max(85, turkeyHero.vx * 0.58) + this.rng.nextRange(-20, 95)),
+        Math.max(cameraScrollX + 165, turkeyHero.x + Math.max(70, turkeyHero.vx * 0.48) + this.rng.nextRange(-25, 85)),
         180,
         stageWorld.worldWidthPx - 120,
       );
@@ -389,7 +389,7 @@ export class ThanksgivingHazardDirector {
       const fromTop = this.rng.nextFloat() < 0.5;
       const launchX = Math.min(
         stageWorld.worldWidthPx - 80,
-        Math.max(cameraScrollX + 260, turkeyHero.x + this.rng.nextRange(180, 420)),
+        Math.max(cameraScrollX + 185, turkeyHero.x + this.rng.nextRange(135, 315)),
       );
       const launchY = fromTop
         ? STORYBOOK_CANVAS_DIMENSIONS.laneTopY - 10

@@ -278,10 +278,10 @@ export class FeatherParticlesAndLightingSystem {
       ctx.globalAlpha = alpha;
       ctx.translate(pop.x, pop.y);
       ctx.scale(popScale, popScale);
-      ctx.font = pop.isHeroicBig ? '900 19px "Georgia", serif' : '900 15px "Georgia", serif';
+      ctx.font = pop.isHeroicBig ? '900 15.5px "Georgia", serif' : '900 12.5px "Georgia", serif';
       ctx.textAlign = 'center';
       ctx.strokeStyle = '#1e0d05';
-      ctx.lineWidth = pop.isHeroicBig ? 5 : 4;
+      ctx.lineWidth = pop.isHeroicBig ? 4.2 : 3.2;
       ctx.strokeText(pop.text, 0, 0);
       ctx.fillStyle = pop.color;
       ctx.fillText(pop.text, 0, 0);

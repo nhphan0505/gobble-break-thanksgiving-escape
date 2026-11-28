@@ -87,6 +87,9 @@ export class GobbleBreakCampaignGame {
     this.startingActNumber = 1;
     this.currentActNumber = 1;
     this.stageWorld = buildActStageWorld(1, this.baseSeed);
+    this.cameraZoom = STORYBOOK_CANVAS_DIMENSIONS.defaultCameraZoom || 1.72;
+    this.cameraFocusX = 420;
+    this.cameraFocusY = 432;
     this.cameraScrollX = 0;
     this.elapsedSeconds = 0;
     this.accumulatorSeconds = 0;
@@ -261,7 +264,21 @@ export class GobbleBreakCampaignGame {
     this.vfxSystem.clearStageTransientEffects();
 
     this.farthestStagePixels = 0;
-    this.cameraScrollX = 0;
+    this.cameraZoom = STORYBOOK_CANVAS_DIMENSIONS.defaultCameraZoom || 1.72;
+    this.cameraFocusX = clampScalar(
+      this.turkeyHero.x + 18,
+      360,
+      Math.max(360, this.stageWorld.worldWidthPx - 360),
+    );
+    this.cameraFocusY = clampScalar(
+      this.turkeyHero.y,
+      STORYBOOK_CANVAS_DIMENSIONS.laneTopY + 132,
+      STORYBOOK_CANVAS_DIMENSIONS.laneBottomY - 132,
+    );
+    this.cameraScrollX = Math.max(
+      0,
+      this.cameraFocusX - (STORYBOOK_CANVAS_DIMENSIONS.anchorScreenX || 640) / this.cameraZoom,
+    );
     this.captureCurrentActEntrySnapshot();
     this.ui.triggerStageIntroBanner(cfg, clearBonusLabel);
   }
@@ -321,24 +338,10 @@ export class GobbleBreakCampaignGame {
 
     const clearedActsArray = Array.from(this.clearedActsSet).sort((a, b) => a - b);
 
-    // Ensure top HUD reflects final escaped/caught telemetry cleanly!
-    this.ui.syncTopHarvestHudTelemetry({
-      stageConfig: stageCfg,
-      score: this.score,
-      comboMultiplier: this.comboMultiplier,
-      stageMetersRun: escaped ? stageCfg.lengthMeters : currentStageMeters,
-      stageLengthMeters: stageCfg.lengthMeters,
-      lives: escaped ? Math.max(1, this.turkeyHero.lives) : this.turkeyHero.lives,
-      maxLives: this.turkeyHero.maxLives,
-      hasCastIronShield: this.turkeyHero.hasCastIronTailShield,
-      staminaPercent: (this.turkeyHero.stamina / this.turkeyHero.maxStamina) * 100,
-      cornRunTotal: this.cornCollectedThisRun,
-      acornRunTotal: this.acornsCollectedThisRun,
-      decoyCooldownSec: this.turkeyHero.decoyCooldownTimer,
-      farmerState: escaped ? 'escaped' : this.farmerPursuer.state,
-      isHiddenInCover: false,
-      dailySeedCode: this.isDailySeedRun ? this.dailySeedCode : null,
-    });
+    // Ensure all 4 tactical HUD edges reflect final escaped/caught telemetry cleanly!
+    this.ui.syncTopHarvestHudTelemetry(
+      this.buildLiveHudTelemetryPayload(escaped ? stageCfg.lengthMeters : currentStageMeters, escaped),
+    );
 
     const summary = {
       escaped,
@@ -469,7 +472,11 @@ export class GobbleBreakCampaignGame {
     }
 
     const moveInput = this.controls.sampleEightWayMovementVector();
-    const worldPointer = this.controls.computeWorldPointerPosition(this.cameraScrollX);
+    const worldPointer = this.controls.computeWorldPointerPosition(
+      this.cameraFocusX,
+      this.cameraFocusY,
+      this.cameraZoom,
+    );
 
     // 1. Flutter Jump / Double Wing Flutter (Space / K)
     if (this.controls.consumeBufferedFlutterJump()) {
@@ -589,13 +596,26 @@ export class GobbleBreakCampaignGame {
       this.score += gainedMeters * SCORING_REWARDS_TABLE.pointsPerMeter;
     }
 
-    // Smooth horizontal camera lead
-    const targetCamX = clampScalar(
-      this.turkeyHero.x - STORYBOOK_CANVAS_DIMENSIONS.width * 0.36,
-      0,
-      Math.max(0, this.stageWorld.worldWidthPx - STORYBOOK_CANVAS_DIMENSIONS.width),
+    // Smooth 1.72x close-up camera tracking framing Farmer behind, Turkey center & Ovens/Knives ahead!
+    const zoom = this.cameraZoom || STORYBOOK_CANVAS_DIMENSIONS.defaultCameraZoom || 1.72;
+    const halfWorldViewW = (STORYBOOK_CANVAS_DIMENSIONS.width * 0.5) / zoom;
+    const leadOffsetX = clampScalar(this.turkeyHero.vx * 0.08 + 18, -16, 42);
+    const targetFocusX = clampScalar(
+      this.turkeyHero.x + leadOffsetX,
+      halfWorldViewW,
+      Math.max(halfWorldViewW, this.stageWorld.worldWidthPx - halfWorldViewW),
     );
-    this.cameraScrollX += (targetCamX - this.cameraScrollX) * Math.min(1, dtSeconds * 7.8);
+    const targetFocusY = clampScalar(
+      this.turkeyHero.y - 8,
+      STORYBOOK_CANVAS_DIMENSIONS.laneTopY + 128,
+      STORYBOOK_CANVAS_DIMENSIONS.laneBottomY - 128,
+    );
+    this.cameraFocusX += (targetFocusX - this.cameraFocusX) * Math.min(1, dtSeconds * 8.4);
+    this.cameraFocusY += (targetFocusY - this.cameraFocusY) * Math.min(1, dtSeconds * 7.2);
+    this.cameraScrollX = Math.max(
+      0,
+      this.cameraFocusX - (STORYBOOK_CANVAS_DIMENSIONS.anchorScreenX || 640) / zoom,
+    );
 
     const handleHeroDamaged = (causeLabel, pushX, pushY) => {
       const outcome = this.turkeyHero.applyDamageHit(causeLabel, pushX, pushY);
@@ -878,28 +898,71 @@ export class GobbleBreakCampaignGame {
       }
     }
 
-    // Sync HUD telemetry
+    // Sync all 4 edges of the Tactical Harvest HUD
     const stageMetersRun = Math.max(
       0,
       (this.turkeyHero.x - this.stageWorld.heroSpawn.x) / STORYBOOK_CANVAS_DIMENSIONS.pixelsPerMeter,
     );
-    this.ui.syncTopHarvestHudTelemetry({
+    this.ui.syncTopHarvestHudTelemetry(this.buildLiveHudTelemetryPayload(stageMetersRun, false));
+  }
+
+  buildLiveHudTelemetryPayload(stageMetersRun, escapedOverride = false) {
+    const dashMaxCd =
+      TURKEY_HERO_BASE_TUNING.featherDashCooldownSec *
+      (this.turkeyHero.modifiers.dashCooldownMultiplier || 1);
+    return {
       stageConfig: this.stageWorld.stageConfig,
       score: this.score,
       comboMultiplier: this.comboMultiplier,
+      closeShaveStreak: this.closeShaveStreak,
+      closeCallGrazes: this.closeCallGrazes,
+      dodgedHazardCount: this.hazardDirector.dodgedHazardCount,
+      decoysLuredCount: this.decoysLuredCount,
+      coverSpotsUsedCount: this.coverSpotsUsedCount,
+      farmerLungesEvaded: this.farmerPursuer.lungesEvadedCount || 0,
+      farmerTrips: this.farmerTrips,
       stageMetersRun,
       stageLengthMeters: this.stageWorld.stageConfig.lengthMeters,
-      lives: this.turkeyHero.lives,
+      escaped: Boolean(escapedOverride),
+      lives: escapedOverride ? Math.max(1, this.turkeyHero.lives) : this.turkeyHero.lives,
       maxLives: this.turkeyHero.maxLives,
       hasCastIronShield: this.turkeyHero.hasCastIronTailShield,
+      tailShieldRechargeSec: this.turkeyHero.tailShieldRechargeTimer || 0,
       staminaPercent: (this.turkeyHero.stamina / this.turkeyHero.maxStamina) * 100,
+      isDashing: (this.turkeyHero.dashTimer || 0) > 0,
+      dashCooldownSec: this.turkeyHero.dashCooldownTimer || 0,
+      dashMaxCooldownSec: dashMaxCd,
+      isAirborne: (this.turkeyHero.jumpTimer || 0) > 0,
       cornRunTotal: this.cornCollectedThisRun,
       acornRunTotal: this.acornsCollectedThisRun,
-      decoyCooldownSec: this.turkeyHero.decoyCooldownTimer,
-      farmerState: this.farmerPursuer.state,
-      isHiddenInCover: this.turkeyHero.isHiddenInCover,
+      decoyCooldownSec: this.turkeyHero.decoyCooldownTimer || 0,
+      decoyMaxCooldownSec: this.turkeyHero.decoyMaxCooldown || 4.1,
+      farmerState: escapedOverride ? 'escaped' : this.farmerPursuer.state,
+      farmerX: this.farmerPursuer.x,
+      farmerY: this.farmerPursuer.y,
+      heroX: this.turkeyHero.x,
+      heroY: this.turkeyHero.y,
+      farmerAlertMeter: this.farmerPursuer.alertMeter || 0,
+      farmerLuredTimer: this.farmerPursuer.luredByDecoyTimer || 0,
+      farmerSmokeBlindTimer: this.farmerPursuer.smokeBlindTimer || 0,
+      farmerSlipTimer: this.farmerPursuer.slipStunTimer || 0,
+      farmerSightConeLocked: Boolean(this.farmerPursuer.sightConeLocked),
+      farmerTool: this.farmerPursuer.equippedTool,
+      houndActive: Boolean(this.farmHound && this.farmHound.active),
+      houndDistracted: Boolean(
+        this.farmHound &&
+          ((this.farmHound.munchTimer || 0) > 0 || (this.farmHound.distractedTimer || 0) > 0),
+      ),
+      isHiddenInCover: escapedOverride ? false : this.turkeyHero.isHiddenInCover,
       dailySeedCode: this.isDailySeedRun ? this.dailySeedCode : null,
-    });
+      stageWorld: this.stageWorld,
+      turkeyHero: this.turkeyHero,
+      farmerPursuer: this.farmerPursuer,
+      farmHound: this.farmHound,
+      activeDecoys: this.pickupsManager.activeGobbleDecoys,
+      cameraFocusX: this.cameraFocusX,
+      cameraZoom: this.cameraZoom,
+    };
   }
 
   renderCurrentFrame() {
@@ -907,6 +970,9 @@ export class GobbleBreakCampaignGame {
       mode: this.mode,
       timeSeconds: this.elapsedSeconds,
       cameraScrollX: this.cameraScrollX,
+      cameraFocusX: this.cameraFocusX,
+      cameraFocusY: this.cameraFocusY,
+      cameraZoom: this.cameraZoom,
       cameraShakeOffset: this.vfxSystem.computeCameraShakeOffset(),
       stageWorld: this.stageWorld,
       turkeyHero: this.turkeyHero,
@@ -915,7 +981,11 @@ export class GobbleBreakCampaignGame {
       hazardDirector: this.hazardDirector,
       pickupsManager: this.pickupsManager,
       vfxSystem: this.vfxSystem,
-      worldPointer: this.controls.computeWorldPointerPosition(this.cameraScrollX),
+      worldPointer: this.controls.computeWorldPointerPosition(
+        this.cameraFocusX,
+        this.cameraFocusY,
+        this.cameraZoom,
+      ),
     });
   }
 

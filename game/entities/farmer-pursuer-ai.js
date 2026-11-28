@@ -54,6 +54,8 @@ export class FarmerBarnabyPursuerAI {
     this.lungeCooldownTimer = 1.4;
     this.lungeDirX = 1;
     this.lungeDirY = 0;
+    this.lungesEvadedCount = 0;
+    this.sightConeLocked = false;
 
     this.knifeThrowCooldown = 2.6;
     this.houndWhistleCooldown = 3.2;
@@ -399,6 +401,7 @@ export class FarmerBarnabyPursuerAI {
 
     // Vision & Footprint perception
     const seesTurkey = this.evaluateVisionConeDetection(turkeyHero, stageWorld);
+    this.sightConeLocked = Boolean(seesTurkey);
     if (seesTurkey) {
       const wasCalm = this.state === 'patrol' || this.state === 'suspicious';
       this.alertMeter = 100;
@@ -467,11 +470,18 @@ export class FarmerBarnabyPursuerAI {
     }
 
     if (this.lungeTimer > 0) {
+      const prevLunge = this.lungeTimer;
       this.lungeTimer = Math.max(0, this.lungeTimer - dtSeconds);
       this.equippedTool = 'catcher_net';
       this.vx = this.lungeDirX * FARMER_PURSUER_TUNING.lungeBurstSpeedPxPerSec * this.aggressionScale;
       this.vy = this.lungeDirY * FARMER_PURSUER_TUNING.lungeBurstSpeedPxPerSec * this.aggressionScale;
       this.netSwingAngle += dtSeconds * 16;
+      if (prevLunge > 0 && this.lungeTimer <= 0) {
+        this.lungesEvadedCount += 1;
+        if (typeof callbacks.onFarmerLungeEvaded === 'function') {
+          callbacks.onFarmerLungeEvaded(this.x, this.y);
+        }
+      }
     } else {
       let desiredX = this.x;
       let desiredY = this.y;
