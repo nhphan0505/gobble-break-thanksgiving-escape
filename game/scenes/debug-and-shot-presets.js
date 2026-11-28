@@ -316,13 +316,14 @@ export function applyLiveEngineScenePreset(game, presetName, options = {}) {
     game.cornCollectedThisRun = 61;
     game.acornsCollectedThisRun = 3;
 
-    // 2. Left: Farmer Barnaby ~2.6m Behind in 100% Clear View + Crimson Sight Cone!
-    game.farmerPursuer.x = heroX - 196;
-    game.farmerPursuer.y = 466;
-    game.farmerPursuer.vx = 95;
+    // 2. Left: Farmer Barnaby ~2.8m Behind in 100% Clear View + Blazing Crimson Sight Cone!
+    game.farmerPursuer.x = heroX - 248;
+    game.farmerPursuer.y = 460;
+    game.farmerPursuer.vx = 180;
     game.farmerPursuer.vy = 0;
-    game.farmerPursuer.spawnGraceTimer = 0.35;
+    game.farmerPursuer.spawnGraceTimer = 0;
     game.farmerPursuer.state = 'cornering';
+    game.farmerPursuer.sightedMemoryTimer = 3.8;
     game.farmerPursuer.alertMeter = 98;
     game.farmerPursuer.sightConeLocked = true;
     game.farmerPursuer.lungesEvadedCount = 1;
