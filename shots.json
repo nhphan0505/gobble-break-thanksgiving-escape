@@ -1,0 +1,6 @@
+[
+  { "name": "01-kitchen-escape-chase.jpg", "query": "?shot=kitchen&seed=20261128" },
+  { "name": "02-title-screen.jpg", "query": "?shot=title&seed=20261128" },
+  { "name": "03-farmyard-stealth-chase.jpg", "query": "?shot=farm&seed=20261128" },
+  { "name": "04-escaped-end-screen.jpg", "query": "?shot=escaped&seed=20261128" }
+]
